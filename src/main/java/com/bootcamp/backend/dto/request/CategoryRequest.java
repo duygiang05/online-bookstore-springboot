@@ -1,5 +1,16 @@
 package com.bootcamp.backend.dto.request;
 
-public class CategoryRequest {
+import jakarta.validation.constraints.NotBlank;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+public class CategoryRequest {
+    @NotBlank(message = "name is required")
+    private String name;
 }

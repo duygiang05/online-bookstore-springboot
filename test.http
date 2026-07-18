@@ -1,8 +1,3 @@
-PUT localhost:8080/authors/4
-Content-Type: application/json
-Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhZG1pbiIsImlhdCI6MTc4NDM4OTY0MywiZXhwIjoxNzg0MzkzMjQzfQ.yJX-m0DGu9OzI-vMo9zyYFzvyx3CSoOCyGZhNlat-FA
+DELETE localhost:8080/categories/4
+Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhZG1pbiIsImlhdCI6MTc4NDM5MTU4MCwiZXhwIjoxNzg0Mzk1MTgwfQ.KeB9zY74OgHqT9DXZFxbjAR7Avu7W6zrtkA60IlMhHY
 
-{
-  "bio": "sua du lieu",
-  "name": "pham giang"
-}
