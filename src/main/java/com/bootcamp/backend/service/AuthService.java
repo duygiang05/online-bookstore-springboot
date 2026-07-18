@@ -1,0 +1,48 @@
+package com.bootcamp.backend.service;
+
+import com.bootcamp.backend.dto.request.LoginRequest;
+import com.bootcamp.backend.dto.request.RegisterRequest;
+import com.bootcamp.backend.dto.response.LoginResponse;
+import com.bootcamp.backend.dto.response.RegisterResponse;
+import com.bootcamp.backend.entity.User;
+import com.bootcamp.backend.repository.UserRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+@Service
+public class AuthService {
+    private final UserRepository repository;
+
+    private final PasswordEncoder passwordEncoder;
+
+    public AuthService(UserRepository repository,
+                       PasswordEncoder passwordEncoder){
+        this.repository = repository;
+        this.passwordEncoder = passwordEncoder;
+    }
+
+    public LoginResponse login(LoginRequest request){
+        User user = repository.findByUsername(request.getUsername())
+                .orElseThrow(() -> new RuntimeException("Username not found"));
+
+        boolean matched = passwordEncoder.matches(request.getPassword(), user.getPassword());
+
+        if(!matched){
+            throw new RuntimeException("Wrong password");
+        }
+
+        return new LoginResponse("Login Success");
+    }
+    public RegisterResponse register(RegisterRequest request){
+
+        User user = new User();
+
+        user.setUsername(request.getUsername());
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setRole(request.getRole());
+
+        repository.save(user);
+
+        return new RegisterResponse("Register Success");
+    }
+}
