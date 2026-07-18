@@ -4,8 +4,16 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 
+@Setter
+@Getter
+@NoArgsConstructor
+@AllArgsConstructor
 public class BookRequest {
     @NotBlank(message = "Title is required")
     private String title;
@@ -24,43 +32,4 @@ public class BookRequest {
     @NotNull(message = "Author is required")
     private Integer authorId;
 
-    public String getTitle() {
-        return title;
-    }
-
-    public Double getPrice() {
-        return price;
-    }
-
-    public Integer getQuantity() {
-        return quantity;
-    }
-
-    public Integer getAuthorId() {
-        return authorId;
-    }
-
-    public Integer getCategoryId() {
-        return categoryId;
-    }
-
-    public void setPrice(Double price) {
-        this.price = price;
-    }
-
-    public void setQuantity(Integer quantity) {
-        this.quantity = quantity;
-    }
-
-    public void setTitle(String title) {
-        this.title = title;
-    }
-
-    public void setAuthorId(Integer authorId) {
-        this.authorId = authorId;
-    }
-
-    public void setCategoryId(Integer categoryId) {
-        this.categoryId = categoryId;
-    }
 }

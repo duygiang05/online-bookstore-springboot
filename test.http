@@ -1,2 +1,8 @@
-GET localhost:8080/books/4
-Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJkdXlnaWFuZzEyMyIsImlhdCI6MTc4NDM4NTY0MCwiZXhwIjoxNzg0Mzg5MjQwfQ.eby9wgpMnpB_fcAJePUTTIwJTJSZtYJqY9-cAYg0Tls
+PUT localhost:8080/authors/4
+Content-Type: application/json
+Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhZG1pbiIsImlhdCI6MTc4NDM4OTY0MywiZXhwIjoxNzg0MzkzMjQzfQ.yJX-m0DGu9OzI-vMo9zyYFzvyx3CSoOCyGZhNlat-FA
+
+{
+  "bio": "sua du lieu",
+  "name": "pham giang"
+}
