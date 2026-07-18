@@ -6,6 +6,7 @@ import com.bootcamp.backend.dto.response.LoginResponse;
 import com.bootcamp.backend.dto.response.RegisterResponse;
 import com.bootcamp.backend.entity.User;
 import com.bootcamp.backend.repository.UserRepository;
+import com.bootcamp.backend.security.JwtService;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -14,11 +15,14 @@ public class AuthService {
     private final UserRepository repository;
 
     private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
 
     public AuthService(UserRepository repository,
-                       PasswordEncoder passwordEncoder){
+                       PasswordEncoder passwordEncoder,
+                       JwtService jwtService){
         this.repository = repository;
         this.passwordEncoder = passwordEncoder;
+        this.jwtService = jwtService;
     }
 
     public LoginResponse login(LoginRequest request){
@@ -31,8 +35,10 @@ public class AuthService {
             throw new RuntimeException("Wrong password");
         }
 
-        return new LoginResponse("Login Success");
+        String token = jwtService.generateToken(user.getUsername());
+        return new LoginResponse(token);
     }
+
     public RegisterResponse register(RegisterRequest request){
 
         User user = new User();
