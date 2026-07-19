@@ -8,7 +8,9 @@ import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.List;
 
 @RestController
@@ -18,11 +20,13 @@ public class BookController {
     @Autowired
     private BookService service;
 
+    // CREATE
     @PostMapping
     public BookResponse create(@Valid  @RequestBody BookRequest request){
         return service.create(request);
     }
 
+    //GET ALL
     @GetMapping
     public Page<BookResponse> getAll(@RequestParam(defaultValue="0") int page,
                                      @RequestParam(defaultValue="10") int size,
@@ -32,25 +36,35 @@ public class BookController {
         return service.getAll(page, size, sortBy, direction);
     }
 
+    //GET BY ID
     @GetMapping("/{id}")
     public BookResponse getById(@PathVariable Integer id){
         return service.getById(id);
     }
 
+    //UPDATE
     @PutMapping("/{id}")
     public BookResponse update(@PathVariable Integer id,@Valid @RequestBody BookRequest request){
         return service.update(id, request);
     }
 
+    //DELETE BY ID
     @DeleteMapping("/{id}")
     public void delete(@PathVariable Integer id){
         service.delete(id);
     }
+
+    //SEARCH
     @GetMapping("/search")
     public Page<BookResponse> search(@RequestParam String keyword,
                                      @RequestParam(defaultValue="0") int page,
                                      @RequestParam(defaultValue="10") int size){
 
         return service.search(keyword, page, size);
+    }
+    //UPLOAD IMAGE
+    @PostMapping("/{id}/image")
+    public BookResponse uploadImage(@PathVariable Integer id , @RequestParam MultipartFile image) throws IOException {
+        return service.uploadImage(id,image);
     }
 }

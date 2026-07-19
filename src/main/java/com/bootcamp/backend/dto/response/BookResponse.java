@@ -22,5 +22,7 @@ public class BookResponse {
 
     private String categoryName;
 
+    private String imageUrl;
+
 
 }

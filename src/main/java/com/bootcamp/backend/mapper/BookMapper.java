@@ -14,6 +14,7 @@ public class BookMapper {
         response.setTitle(book.getTitle());
         response.setPrice(book.getPrice());
         response.setQuantity(book.getQuantity());
+        response.setImageUrl(book.getImageUrl());
 
         response.setCategoryName(book.getCategory().getName());
 
