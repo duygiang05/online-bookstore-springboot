@@ -6,21 +6,34 @@ function HomePage() {
 
     const [books, setBooks] = useState([]);
 
-    useEffect(() => {
-        loadBooks();
-    }, []);
-
     async function loadBooks() {
         try {
             const response = await getAllBooks();
 
-            console.log(response);
+            console.log("Response:", response);
+            console.log("Data:", response.data);
 
-            setBooks(response.data);
+            setBooks(response.data.content);
         } catch (error) {
-            console.error("Load books failed:", error);
+            console.error(error);
         }
     }
+
+    useEffect(() => {
+        loadBooks();
+    }, []);
+
+    // async function loadBooks() {
+    //     try {
+    //         const response = await getAllBooks();
+    //
+    //         console.log(response);
+    //
+    //         setBooks(response.data);
+    //     } catch (error) {
+    //         console.error("Load books failed:", error);
+    //     }
+    // }
 
     return (
         <div>
