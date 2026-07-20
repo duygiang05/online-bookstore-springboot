@@ -1,0 +1,95 @@
+.book-card{
+
+    width:260px;
+
+    border-radius:10px;
+
+    overflow:hidden;
+
+    box-shadow:0 0 10px rgba(0,0,0,.15);
+
+    transition:.3s;
+
+    background:white;
+
+}
+
+.book-card:hover{
+
+    transform:translateY(-5px);
+
+}
+
+.book-image{
+
+    width:100%;
+
+    height:300px;
+
+    object-fit:cover;
+
+    background:#eee;
+
+}
+
+.book-content{
+
+    padding:15px;
+
+}
+
+.book-content h3{
+
+    margin:0;
+
+}
+
+.book-content p{
+
+    color:#666;
+
+}
+
+.book-content h2{
+
+    color:red;
+
+}
+
+.book-content button{
+
+    width:100%;
+
+    padding:10px;
+
+    border:none;
+
+    background:#1976d2;
+
+    color:white;
+
+    cursor:pointer;
+
+    border-radius:6px;
+
+}
+
+.detail-btn{
+
+    display:block;
+
+    text-align:center;
+
+    background:#1976d2;
+
+    color:white;
+
+    text-decoration:none;
+
+    padding:10px;
+
+    border-radius:6px;
+
+    margin-top:10px;
+
+}
