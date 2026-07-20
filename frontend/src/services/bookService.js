@@ -1,30 +1,22 @@
-import axios from "axios";
+import axiosClient from "./axiosClient";
 
-const API_URL = "http://localhost:8080/books";
+export const getAllBooks = (page) => {
+    return axiosClient.get("/books", {
+        params: {
+            page,
+            size: 8
+        }
+    });
+};
 
 export const getBookById = (id) => {
-    return axios.get(`${API_URL}/${id}`);
+    return axiosClient.get(`/books/${id}`);
 };
 
 export const searchBooks = (keyword) => {
-    return axios.get(`${API_URL}/search`, {
+    return axiosClient.get("/books/search", {
         params: {
-            keyword: keyword
+            keyword
         }
     });
 };
-export const getAllBooks = (page) => {
-
-    return axios.get(API_URL, {
-
-        params: {
-
-            page: page,
-
-            size: 8
-
-        }
-
-    });
-
-}
