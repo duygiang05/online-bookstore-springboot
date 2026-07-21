@@ -24,5 +24,4 @@ public class BookResponse {
 
     private String imageUrl;
 
-
 }
