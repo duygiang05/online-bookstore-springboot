@@ -1,93 +1,69 @@
-import "./HomePage.css";
 import { useEffect, useState } from "react";
-import {getAllBooks, searchBooks} from "../services/bookService";
+import { getAllBooks } from "../services/bookService";
 import BookCard from "../components/BookCard";
-import Header from "../components/Header";
 
 function HomePage() {
 
     const [books, setBooks] = useState([]);
-    const [keyword, setKeyword] = useState("");
     const [page, setPage] = useState(0);
     const [totalPages, setTotalPages] = useState(0);
-
-    async function loadBooks() {
-        try {
-            const response = await getAllBooks(page);
-
-            setBooks(response.data.content);
-
-            setTotalPages(response.data.totalPages);
-        } catch (error) {
-            console.error(error);
-        }
-    }
+    const [loading, setLoading] = useState(true);
 
     useEffect(() => {
-
-        loadBooks();
-
+        loadBooks(page);
     }, [page]);
 
-    useEffect(() => {
+    async function loadBooks(currentPage) {
 
-        const timer = setTimeout(() => {
+        try {
 
-            if(keyword.trim()===""){
+            setLoading(true);
 
-                loadBooks();
-
-            }else{
-
-                search();
-
-            }
-
-        },500);
-
-        return () => clearTimeout(timer);
-
-    },[keyword]);
-
-    async function search(){
-
-        try{
-
-            const response = await searchBooks(keyword);
+            const response = await getAllBooks(currentPage);
 
             setBooks(response.data.content);
+            setTotalPages(response.data.totalPages);
 
-        }catch(error){
+        } catch (error) {
 
-            console.log(error);
+            console.error(error);
+
+        } finally {
+
+            setLoading(false);
 
         }
 
     }
 
+    if (loading) {
+
+        return (
+            <div className="text-center py-20 text-xl">
+                Loading...
+            </div>
+        );
+
+    }
 
     return (
-        <div>
-            <Header />
 
-            <input
-                type="text"
-                placeholder="Tìm kiếm sách..."
-                value={keyword}
-                onChange={(e) => setKeyword(e.target.value)}
-            />
-            <div className="book-list">
+        <div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
 
                 {books.map(book => (
+
                     <BookCard
                         key={book.id}
                         book={book}
                     />
+
                 ))}
 
             </div>
 
-            <div className="pagination">
+            <div className="flex justify-center gap-2 mt-10">
 
                 {Array.from(
                     { length: totalPages },
@@ -95,28 +71,25 @@ function HomePage() {
                 ).map(pageNumber => (
 
                     <button
-
                         key={pageNumber}
-
+                        onClick={() => setPage(pageNumber - 1)}
                         className={
                             page === pageNumber - 1
-                                ? "active"
-                                : ""
+                                ? "bg-blue-600 text-white px-4 py-2 rounded"
+                                : "bg-gray-200 px-4 py-2 rounded"
                         }
-
-                        onClick={() => setPage(pageNumber - 1)}
-
                     >
-
                         {pageNumber}
-
                     </button>
 
                 ))}
 
             </div>
+
         </div>
+
     );
+
 }
 
 export default HomePage;
