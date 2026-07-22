@@ -1,12 +1,10 @@
 package com.bootcamp.backend.controller;
 
+import com.bootcamp.backend.dto.request.CheckoutRequest;
 import com.bootcamp.backend.entity.Order;
 import com.bootcamp.backend.entity.OrderItem;
 import com.bootcamp.backend.service.OrderService;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -21,13 +19,19 @@ public class OrderController {
 
     //GET ALL ITEMS
     @GetMapping("/{id}/items")
-    public List<OrderItem> getByOrderId(@PathVariable Integer id ) {
-        return  service.getByOrderId(id);
+    public List<OrderItem> getOrderDetails(@PathVariable Integer id ) {
+        return  service.getOrderDetails(id);
     }
 
     //GET ORDER BY USER ID
     @GetMapping("/user/{userId}")
-    public List<Order> getByUserId(@PathVariable Integer userId){
-        return service.getAllByUserId(userId);
+    public List<Order> getAllMyOrders(@PathVariable Integer userId){
+        return service.getAllMyOrders(userId);
+    }
+
+    //CHECK OUT ORDER
+    @PostMapping("/checkout/{userId}")
+    public Order checkout(@RequestBody CheckoutRequest request, @PathVariable Integer userId) {
+        return service.checkout(request,userId);
     }
 }
