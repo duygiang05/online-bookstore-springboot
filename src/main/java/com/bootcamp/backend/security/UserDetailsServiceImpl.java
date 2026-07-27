@@ -3,6 +3,7 @@ package com.bootcamp.backend.security;
 import com.bootcamp.backend.entity.User;
 import com.bootcamp.backend.repository.UserRepository;
 
+import org.jspecify.annotations.NonNull;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 
@@ -18,7 +19,7 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     }
 
     @Override
-    public UserDetails loadUserByUsername(String username) {
+    public UserDetails loadUserByUsername(@NonNull String username) {
 
         User user = repository.findByUsername(username).orElseThrow();
 

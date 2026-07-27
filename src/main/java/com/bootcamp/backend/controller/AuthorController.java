@@ -3,6 +3,7 @@ package com.bootcamp.backend.controller;
 import com.bootcamp.backend.dto.request.AuthorRequest;
 import com.bootcamp.backend.dto.response.AuthorResponse;
 import com.bootcamp.backend.service.AuthorService;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -28,18 +29,21 @@ public class AuthorController {
     }
 
     //ADD
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping
     public AuthorResponse create(@RequestBody AuthorRequest request) {
         return service.create(request);
     }
 
     //UPDATE
+    @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{id}")
     public AuthorResponse update(@PathVariable Integer id, @RequestBody AuthorRequest request) {
         return service.update(id,request);
     }
 
     //DELETE
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public void delete(@PathVariable Integer id) {
         service.delete(id);

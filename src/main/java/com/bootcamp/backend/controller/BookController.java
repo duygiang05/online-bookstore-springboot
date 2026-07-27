@@ -7,6 +7,7 @@ import com.bootcamp.backend.service.BookService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -17,11 +18,16 @@ import java.util.List;
 @RequestMapping("/books")
 public class BookController {
 
-    @Autowired
-    private BookService service;
+
+    private final BookService service;
+
+    public BookController(BookService service) {
+        this.service = service;
+    }
 
     // CREATE
     @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public BookResponse create(@Valid  @RequestBody BookRequest request){
         return service.create(request);
     }
@@ -44,11 +50,13 @@ public class BookController {
 
     //UPDATE
     @PutMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
     public BookResponse update(@PathVariable Integer id,@Valid @RequestBody BookRequest request){
         return service.update(id, request);
     }
 
     //DELETE BY ID
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public void delete(@PathVariable Integer id){
         service.delete(id);
@@ -63,6 +71,7 @@ public class BookController {
         return service.search(keyword, page, size);
     }
     //UPLOAD IMAGE
+    @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/{id}/image")
     public BookResponse uploadImage(@PathVariable Integer id , @RequestParam MultipartFile image) throws IOException {
         return service.uploadImage(id,image);
