@@ -1,9 +1,6 @@
 package com.bootcamp.backend.dto.request;
 
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Positive;
-import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -16,6 +13,7 @@ import lombok.Setter;
 @AllArgsConstructor
 public class BookRequest {
     @NotBlank(message = "Title is required")
+    @Size(max = 255)
     private String title;
 
     @NotNull(message = "Price is required")
@@ -27,9 +25,14 @@ public class BookRequest {
     private Integer quantity;
 
     @NotNull(message = "Category is required")
+    @Positive
     private Integer categoryId;
 
     @NotNull(message = "Author is required")
+    @Positive
     private Integer authorId;
+
+    @NotBlank
+    private String description;
 
 }
