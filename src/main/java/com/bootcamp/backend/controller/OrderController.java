@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/orders")
+@RequestMapping("/myorders")
 public class OrderController {
     private final OrderService service;
 
@@ -17,21 +17,21 @@ public class OrderController {
         this.service = service;
     }
 
-    //GET ALL ITEMS
-    @GetMapping("/{id}/items")
-    public List<OrderItem> getOrderDetails(@PathVariable Integer id ) {
-        return  service.getOrderDetails(id);
+    //GET ALL ITEMS FOR A ORDER
+    @GetMapping("/details")
+    public List<OrderItem> getOrderDetails(@RequestParam("id") Integer orderId) {
+        return  service.getOrderDetails(orderId);
     }
 
-    //GET ORDER BY USER ID
-    @GetMapping("/user/{userId}")
-    public List<Order> getAllMyOrders(@PathVariable Integer userId){
-        return service.getAllMyOrders(userId);
+    //GET ALL MY ORDERS BY USER ID
+    @GetMapping()
+    public List<Order> getAllMyOrders(){
+        return service.getAllMyOrders();
     }
 
     //CHECK OUT ORDER
-    @PostMapping("/checkout/{userId}")
-    public Order checkout(@RequestBody CheckoutRequest request, @PathVariable Integer userId) {
-        return service.checkout(request,userId);
+    @PostMapping("/checkout")
+    public Order checkout(@RequestBody CheckoutRequest request) {
+        return service.checkout(request);
     }
 }

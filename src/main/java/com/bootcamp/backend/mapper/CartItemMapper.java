@@ -13,7 +13,9 @@ public class CartItemMapper {
     public CartItemResponse toResponse(CartItem cartItem ) {
         CartItemResponse response = new CartItemResponse();
 
+        response.setId(cartItem.getId());
         response.setResponse(new BookMapper().toResponse(cartItem.getBook()));
+        response.setQuantity(cartItem.getQuantity());
 
         return response;
     }

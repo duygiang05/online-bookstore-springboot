@@ -16,9 +16,6 @@ public class ReviewRequest {
     private String comment;
 
     @NotNull
-    private Integer userId;
-
-    @NotNull
     @Positive
     private Integer bookId;
 

@@ -4,11 +4,9 @@ import com.bootcamp.backend.dto.request.LoginRequest;
 import com.bootcamp.backend.dto.request.RegisterRequest;
 import com.bootcamp.backend.dto.response.LoginResponse;
 import com.bootcamp.backend.dto.response.RegisterResponse;
+import com.bootcamp.backend.security.SecurityUtil;
 import com.bootcamp.backend.service.AuthService;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/auth")
@@ -27,5 +25,10 @@ public class AuthController {
     @PostMapping("/register")
     public RegisterResponse register(@RequestBody RegisterRequest request){
         return service.register(request);
+    }
+
+    @GetMapping("/me")
+    public String me() {
+        return SecurityUtil.getCurrentUsername();
     }
 }

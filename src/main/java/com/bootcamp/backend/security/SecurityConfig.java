@@ -28,7 +28,8 @@ public class SecurityConfig {
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(
                         auth-> auth
-                                .requestMatchers("/auth/**", "/uploads/**","/reviews/**","/admin/**").permitAll()
+                                .requestMatchers("/auth/**", "/uploads/**","/reviews/**","/admin/**",
+                                        "/favorite/**").permitAll()
                                 .requestMatchers(HttpMethod.GET, "/books/**").permitAll()
                                 .requestMatchers(HttpMethod.GET, "/authors/**").permitAll()
                                 .anyRequest()

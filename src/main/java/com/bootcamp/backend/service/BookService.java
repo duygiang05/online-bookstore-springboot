@@ -89,6 +89,7 @@ public class BookService {
 
         return mapper.toResponse(book);
     }
+
     // SEARCH
     public Page<BookResponse> search(String keyword, int page, int size){
 
@@ -96,6 +97,7 @@ public class BookService {
 
         return bookRepository.findByTitleContainingIgnoreCase(keyword, pageable).map(mapper::toResponse);
     }
+
     //UPLOAD IMAGE
     public BookResponse uploadImage(Integer id, MultipartFile image) throws IOException {
         Book book = bookRepository.findById(id).orElseThrow(()->new BookNotFoundException("Book not found"));

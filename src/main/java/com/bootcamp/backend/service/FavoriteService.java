@@ -8,6 +8,7 @@ import com.bootcamp.backend.mapper.FavoriteMapper;
 import com.bootcamp.backend.repository.BookRepository;
 import com.bootcamp.backend.repository.FavoriteRepository;
 import com.bootcamp.backend.repository.UserRepository;
+import com.bootcamp.backend.security.SecurityUtil;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -27,8 +28,12 @@ public class FavoriteService {
     }
 
     //GET ALL
-    public List<FavoriteResponse> getByUserId(Integer userId) {
-        return repository.findByUserId(userId).stream().map(mapper::toResponse).toList();
+    public List<FavoriteResponse> getMyFavorite() {
+        String userName = SecurityUtil.getCurrentUsername();
+        User user = userRepository.findByUsername(userName)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        return repository.findByUserId(user.getId()).stream().map(mapper::toResponse).toList();
     }
 
     //DELETE BY ID
@@ -37,14 +42,17 @@ public class FavoriteService {
     }
 
     //ADD
-    public void add(Integer userId, Integer bookId) {
-        if(checkExists(userId,bookId)) {
+    public void add(Integer bookId) {
+        String userName = SecurityUtil.getCurrentUsername();
+        User user = userRepository.findByUsername(userName)
+                .orElseThrow(()->new RuntimeException("User not found"));
+
+        if(checkExists(user.getId(),bookId)) {
             throw new RuntimeException("DA TON TAI");
         }
 
         Favorite favorite = new Favorite();
         Book book = bookRepository.findById(bookId).orElseThrow(()->new RuntimeException("Book not found"));
-        User user = userRepository.findById(userId).orElseThrow(()->new RuntimeException("User not found"));
 
         favorite.setBook(book);
         favorite.setUser(user);

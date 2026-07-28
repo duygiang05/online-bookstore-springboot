@@ -19,9 +19,5 @@ public class CartItemRequest {
 
     @NotNull
     @Positive
-    private Integer cartId;
-
-    @NotNull
-    @Positive
     private Integer quantity;
 }

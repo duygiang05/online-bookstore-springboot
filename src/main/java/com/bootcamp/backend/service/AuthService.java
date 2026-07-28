@@ -25,6 +25,7 @@ public class AuthService {
         this.jwtService = jwtService;
     }
 
+    //LOGIN
     public LoginResponse login(LoginRequest request){
         User user = repository.findByUsername(request.getUsername())
                 .orElseThrow(() -> new RuntimeException("Username not found"));
@@ -39,13 +40,14 @@ public class AuthService {
         return new LoginResponse(token);
     }
 
+    //REGISTER
     public RegisterResponse register(RegisterRequest request){
 
         User user = new User();
 
         user.setUsername(request.getUsername());
         user.setPassword(passwordEncoder.encode(request.getPassword()));
-        user.setRole(request.getRole());
+        user.setRole("USER");
         user.setEmail(request.getEmail());
         user.setPhone(request.getPhone());
         user.setFullName(request.getFullName());

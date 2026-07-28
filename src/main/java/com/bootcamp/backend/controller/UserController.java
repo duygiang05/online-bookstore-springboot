@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/user")
+@RequestMapping("/myprofile")
 public class UserController {
     private final UserService service;
 
@@ -17,8 +17,8 @@ public class UserController {
     }
 
     // GET MY INFO
-    @GetMapping("/{id}")
-    public User getAll(@PathVariable Integer id){
-        return service.getById(id);
+    @GetMapping()
+    public User getMyProfile(){
+        return service.getMyInfo();
     }
 }

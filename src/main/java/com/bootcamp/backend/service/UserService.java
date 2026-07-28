@@ -2,6 +2,7 @@ package com.bootcamp.backend.service;
 
 import com.bootcamp.backend.entity.User;
 import com.bootcamp.backend.repository.UserRepository;
+import com.bootcamp.backend.security.SecurityUtil;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -12,7 +13,9 @@ public class UserService {
         this.repository = repository;
     }
 
-    public User getById(Integer id) {
-        return repository.findById(id).orElseThrow(()->new RuntimeException("User not found"));
+    public User getMyInfo() {
+        String username = SecurityUtil.getCurrentUsername();
+        return repository.findByUsername(username)
+                .orElseThrow(()->new RuntimeException("User not found"));
     }
 }

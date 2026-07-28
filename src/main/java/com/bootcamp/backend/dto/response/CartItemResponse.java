@@ -11,5 +11,9 @@ import org.springframework.stereotype.Component;
 @NoArgsConstructor
 @AllArgsConstructor
 public class CartItemResponse {
+    private Integer id;
+
     private BookResponse response;
+
+    private Integer quantity;
 }

@@ -17,9 +17,9 @@ public class FavoriteController {
     }
 
     //GET ALL
-    @GetMapping("/{id}")
-    public List<FavoriteResponse> getByUserId(@PathVariable Integer id) {
-        return service.getByUserId(id);
+    @GetMapping()
+    public List<FavoriteResponse> getMyFavorite() {
+        return service.getMyFavorite();
     }
 
     //DELETE BY ID
@@ -28,8 +28,8 @@ public class FavoriteController {
         service.delete(id);
     }
     //ADD
-    @PostMapping("/{userId}/{bookId}")
-    public void add(@PathVariable Integer userId,@PathVariable Integer bookId) {
-        service.add(userId,bookId);
+    @PostMapping("/{bookId}")
+    public void add(@PathVariable Integer bookId) {
+        service.add(bookId);
     }
 }

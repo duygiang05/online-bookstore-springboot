@@ -4,6 +4,7 @@ import com.bootcamp.backend.dto.request.CheckoutItemRequest;
 import com.bootcamp.backend.dto.request.CheckoutRequest;
 import com.bootcamp.backend.entity.*;
 import com.bootcamp.backend.repository.*;
+import com.bootcamp.backend.security.SecurityUtil;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,20 +32,32 @@ public class OrderService {
     }
 
     //GET ALL ORDER BY USER ID
-    public List<Order> getAllMyOrders(Integer id) {
-        return orderRepository.findByUserId(id);
+    public List<Order> getAllMyOrders() {
+        String username = SecurityUtil.getCurrentUsername();
+
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        return orderRepository.findByUserId(user.getId());
     }
 
     //CHECK OUT ORDER
     @Transactional
-    public Order checkout(CheckoutRequest request,Integer userId) {
+    public Order checkout(CheckoutRequest request) {
+        //tim user theo username
+        String username = SecurityUtil.getCurrentUsername();
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(()->new RuntimeException("User not found"));
+
+        //check cart ton tai
         if (request.getItems() == null || request.getItems().isEmpty()) {
             throw new RuntimeException("Cart is empty");
         }
 
+        //map luu cart_item_id va quantity
         Map<CartItem,Integer> validCartItems = new HashMap<>();
 
         double totalAmount = 0.0;
+        //duyet toan bo cart
         for(CheckoutItemRequest items : request.getItems()) {
             CartItem cartItem = cartItemRepository
                     .findById(items.getCartItemId())
@@ -52,23 +65,26 @@ public class OrderService {
 
             Book book = cartItem.getBook();
 
-            if(!Objects.equals(cartItem.getCart().getUser().getId(), userId)) {
+            //check cart_item va user
+            if(!Objects.equals(cartItem.getCart().getUser().getId(), user.getId())) {
                 throw new RuntimeException("User is not valid");
             }
 
+            //check ton kho
             if(items.getQuantity() > book.getQuantity()) {
                 throw  new RuntimeException("Sold out");
             }
 
+            // check gio hang
             if(items.getQuantity() > cartItem.getQuantity()) {
                 throw  new RuntimeException("Not valid quantity");
             }
 
+            //tinh tong tien
             totalAmount += items.getQuantity() * book.getPrice();
             validCartItems.put(cartItem,items.getQuantity());
         }
 
-        User user = userRepository.findById(userId).orElseThrow(()->new RuntimeException("User not found"));
         Order order = new Order();
 
         order.setTotalAmount(totalAmount);

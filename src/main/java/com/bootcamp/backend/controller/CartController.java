@@ -17,15 +17,15 @@ public class CartController {
         this.service = service;
     }
     //GET ALL
-    @GetMapping("/{id}")
-    public List<CartItemResponse> getAll(@PathVariable Integer id){
-        return service.getByCartId(id);
+    @GetMapping()
+    public List<CartItemResponse> getAll(){
+        return service.getCart();
     }
 
     //CREATE
     @PostMapping
     public CartItemResponse create(@RequestBody CartItemRequest request) {
-        return service.create(request);
+        return service.addToCart(request);
     }
 
     //REMOVE

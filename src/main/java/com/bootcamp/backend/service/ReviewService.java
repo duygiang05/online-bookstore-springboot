@@ -11,6 +11,7 @@ import com.bootcamp.backend.mapper.ReviewMapper;
 import com.bootcamp.backend.repository.BookRepository;
 import com.bootcamp.backend.repository.ReviewRepository;
 import com.bootcamp.backend.repository.UserRepository;
+import com.bootcamp.backend.security.SecurityUtil;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -38,11 +39,18 @@ public class ReviewService {
     public ReviewResponse create(ReviewRequest request) {
         Review review = mapper.toEntity(request);
 
-        User user = userRepository.findById(request.getUserId()).orElseThrow(()->new RuntimeException("User not found"));
+        String username = SecurityUtil.getCurrentUsername();
+
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new RuntimeException("User not found"));
         review.setUser(user);
 
         Book book = bookRepository.findById(request.getBookId()).orElseThrow(()->new RuntimeException("Book not found"));
         review.setBook(book);
+
+        if (repository.existsByUserAndBook(user, book)) {
+            throw new RuntimeException("You have already reviewed this book");
+        }
 
         repository.save(review);
 
