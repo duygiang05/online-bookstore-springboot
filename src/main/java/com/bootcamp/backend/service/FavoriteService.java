@@ -48,7 +48,7 @@ public class FavoriteService {
                 .orElseThrow(()->new RuntimeException("User not found"));
 
         if(checkExists(user.getId(),bookId)) {
-            throw new RuntimeException("DA TON TAI");
+            throw new RuntimeException("DA TRONG DANH SACH YEU THICH");
         }
 
         Favorite favorite = new Favorite();

@@ -43,6 +43,11 @@ public class AuthService {
     //REGISTER
     public RegisterResponse register(RegisterRequest request){
 
+        String username = request.getUsername();
+        if(repository.existsByUsername(username)) {
+            throw new RuntimeException("User name da ton tai");
+        }
+
         User user = new User();
 
         user.setUsername(request.getUsername());

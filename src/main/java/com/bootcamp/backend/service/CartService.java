@@ -12,6 +12,7 @@ import com.bootcamp.backend.repository.CartItemRepository;
 import com.bootcamp.backend.repository.CartRepository;
 import com.bootcamp.backend.repository.UserRepository;
 import com.bootcamp.backend.security.SecurityUtil;
+import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -33,26 +34,28 @@ public class CartService {
     }
 
     //GET ALL BY CART ID
-    public List<CartItemResponse> getCart() {
+    public Cart checkCart() {
         String userName = SecurityUtil.getCurrentUsername();
         User user = userRepository.findByUsername(userName)
                 .orElseThrow(()->new RuntimeException("User not found"));
 
-        Cart cart = cartRepository.findByUserId(user.getId())
-                .orElseThrow(() -> new RuntimeException("Cart not found"));
+        return cartRepository.findByUserId(user.getId())
+                .orElseGet(() -> {
+                    Cart newCart = new Cart();
+                    newCart.setUser(user);
+                    return cartRepository.save(newCart);
+                });
+    }
 
+    public List<CartItemResponse> getCart() {
+        Cart cart = checkCart();
         return repository.findByCartId(cart.getId()).stream().map(cartItemMapper::toResponse).toList();
     }
 
     //ADD TO CART
     public CartItemResponse addToCart(CartItemRequest request) {
 
-        String username = SecurityUtil.getCurrentUsername();
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(()->new RuntimeException("User not found"));
-
-        Cart cart = cartRepository.findByUserId(user.getId())
-                .orElseThrow(() -> new RuntimeException("Cart not found"));
+        Cart cart = checkCart();
 
         if(repository.existsByCartIdAndBookId(cart.getId(), request.getBookId())){
             throw  new RuntimeException("DA TON TAI");
@@ -70,7 +73,7 @@ public class CartService {
         return cartItemMapper.toResponse(cartItem);
     }
     //DELETE
-    public void remove(Integer id) {
-        repository.deleteById(id);
+    public void remove(Integer cartItemId) {
+        repository.deleteById(cartItemId);
     }
 }

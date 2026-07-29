@@ -23,13 +23,13 @@ public class FavoriteController {
     }
 
     //DELETE BY ID
-    @DeleteMapping("/{id}")
-    public void delete(@PathVariable Integer id) {
-        service.delete(id);
+    @DeleteMapping("/delete")
+    public void delete(@RequestParam("id") Integer favoriteId) {
+        service.delete(favoriteId);
     }
     //ADD
-    @PostMapping("/{bookId}")
-    public void add(@PathVariable Integer bookId) {
+    @PostMapping("/add")
+    public void add(@RequestParam("id") Integer bookId) {
         service.add(bookId);
     }
 }

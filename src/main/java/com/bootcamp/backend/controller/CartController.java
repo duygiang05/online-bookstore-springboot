@@ -29,8 +29,8 @@ public class CartController {
     }
 
     //REMOVE
-    @DeleteMapping("/{id}")
-    public void remove(@PathVariable Integer id) {
-        service.remove(id);
+    @DeleteMapping("/delete")
+    public void remove(@RequestParam("id") Integer cartItemId) {
+        service.remove(cartItemId);
     }
 }
