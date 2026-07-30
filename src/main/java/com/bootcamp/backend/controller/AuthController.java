@@ -2,33 +2,28 @@ package com.bootcamp.backend.controller;
 
 import com.bootcamp.backend.dto.request.LoginRequest;
 import com.bootcamp.backend.dto.request.RegisterRequest;
+import com.bootcamp.backend.dto.response.ApiResponse;
 import com.bootcamp.backend.dto.response.LoginResponse;
 import com.bootcamp.backend.dto.response.RegisterResponse;
 import com.bootcamp.backend.security.SecurityUtil;
 import com.bootcamp.backend.service.AuthService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+@RequiredArgsConstructor
 @RestController
 @RequestMapping("/auth")
 public class AuthController {
     private final AuthService service;
 
-    public AuthController(AuthService service) {
-        this.service = service;
-    }
-
     @PostMapping("/login")
-    public LoginResponse login(@RequestBody LoginRequest request){
-        return service.login(request);
+    public ApiResponse<LoginResponse> login(@RequestBody LoginRequest request){
+        return ApiResponse.success(service.login(request));
     }
 
     @PostMapping("/register")
-    public RegisterResponse register(@RequestBody RegisterRequest request){
-        return service.register(request);
+    public ApiResponse<RegisterResponse> register(@RequestBody RegisterRequest request){
+        return ApiResponse.success(service.register(request));
     }
 
-    @GetMapping("/me")
-    public String me() {
-        return SecurityUtil.getCurrentUsername();
-    }
 }

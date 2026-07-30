@@ -1,36 +1,37 @@
 package com.bootcamp.backend.controller;
 
 import com.bootcamp.backend.dto.request.CartItemRequest;
+import com.bootcamp.backend.dto.response.ApiResponse;
 import com.bootcamp.backend.dto.response.CartItemResponse;
 import com.bootcamp.backend.entity.CartItem;
 import com.bootcamp.backend.service.CartService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
+@RequiredArgsConstructor
 @RestController
 @RequestMapping("/cart")
 public class CartController {
     private final CartService service;
 
-    public CartController(CartService service) {
-        this.service = service;
-    }
     //GET ALL
     @GetMapping()
-    public List<CartItemResponse> getAll(){
-        return service.getCart();
+    public ApiResponse<List<CartItemResponse>> getAll(){
+        return ApiResponse.success(service.getCart());
     }
 
     //CREATE
     @PostMapping
-    public CartItemResponse create(@RequestBody CartItemRequest request) {
-        return service.addToCart(request);
+    public ApiResponse<CartItemResponse> create(@RequestBody CartItemRequest request) {
+        return ApiResponse.success(service.addToCart(request));
     }
 
     //REMOVE
     @DeleteMapping("/delete")
-    public void remove(@RequestParam("id") Integer cartItemId) {
+    public ApiResponse<Void> remove(@RequestParam("id") Integer cartItemId) {
         service.remove(cartItemId);
+        return ApiResponse.success();
     }
 }

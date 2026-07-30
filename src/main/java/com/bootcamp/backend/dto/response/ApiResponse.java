@@ -1,5 +1,6 @@
 package com.bootcamp.backend.dto.response;
 
+import com.bootcamp.backend.exception.ErrorCode;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -11,26 +12,17 @@ import lombok.Setter;
 @AllArgsConstructor
 public class ApiResponse<T> {
 
-    private int code;
-
-    private String message;
+    private ErrorCode status;
 
     private T result;
 
     public static <T> ApiResponse<T> success(T result) {
-        return new ApiResponse<>(
-                1000,
-                "Success",
-                result
-        );
+        return new ApiResponse<>(ErrorCode.SUCCESS,result);
     }
 
     public static ApiResponse<Void> success() {
-        return new ApiResponse<>(
-                1000,
-                "Success",
-                null
-        );
+        return new ApiResponse<>(ErrorCode.SUCCESS,null);
+
     }
 
 }
