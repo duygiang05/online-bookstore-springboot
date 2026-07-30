@@ -3,6 +3,8 @@ package com.bootcamp.backend.service;
 import com.bootcamp.backend.dto.request.CategoryRequest;
 import com.bootcamp.backend.dto.response.CategoryResponse;
 import com.bootcamp.backend.entity.Category;
+import com.bootcamp.backend.exception.AppException;
+import com.bootcamp.backend.exception.ErrorCode;
 import com.bootcamp.backend.mapper.CategoryMapper;
 import com.bootcamp.backend.repository.CategoryRepository;
 import org.springframework.stereotype.Service;
@@ -27,7 +29,8 @@ public class CategoryService {
 
     // GET BY ID
     public CategoryResponse getById(Integer id) {
-        Category category = repository.findById(id).orElseThrow(()-> new RuntimeException("Category not found"));
+        Category category = repository.findById(id)
+                .orElseThrow(()-> new AppException(ErrorCode.CATEGORY_NOT_FOUND));
 
         return mapper.toResponse(category);
     }
@@ -43,7 +46,8 @@ public class CategoryService {
 
     //UPDATE
     public CategoryResponse update(Integer id, CategoryRequest request) {
-        Category category = repository.findById(id).orElseThrow(()-> new RuntimeException("Category not found"));
+        Category category = repository.findById(id)
+                .orElseThrow(()-> new AppException(ErrorCode.CATEGORY_NOT_FOUND));
 
         category.setName(request.getName());
 
@@ -53,7 +57,8 @@ public class CategoryService {
 
     //DELETE BY ID
     public void delete(Integer id) {
-        Category category = repository.findById(id).orElseThrow(()-> new RuntimeException("Category not found"));
+        Category category = repository.findById(id)
+                .orElseThrow(()-> new AppException(ErrorCode.CATEGORY_NOT_FOUND));
         repository.deleteById(id);
     }
 }

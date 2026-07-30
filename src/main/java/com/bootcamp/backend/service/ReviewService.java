@@ -6,6 +6,8 @@ import com.bootcamp.backend.dto.response.ReviewResponse;
 import com.bootcamp.backend.entity.Book;
 import com.bootcamp.backend.entity.Review;
 import com.bootcamp.backend.entity.User;
+import com.bootcamp.backend.exception.AppException;
+import com.bootcamp.backend.exception.ErrorCode;
 import com.bootcamp.backend.mapper.BookMapper;
 import com.bootcamp.backend.mapper.ReviewMapper;
 import com.bootcamp.backend.repository.BookRepository;
@@ -42,14 +44,15 @@ public class ReviewService {
         String username = SecurityUtil.getCurrentUsername();
 
         User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
         review.setUser(user);
 
-        Book book = bookRepository.findById(request.getBookId()).orElseThrow(()->new RuntimeException("Book not found"));
+        Book book = bookRepository.findById(request.getBookId())
+                .orElseThrow(()->new AppException(ErrorCode.BOOK_NOT_FOUND));
         review.setBook(book);
 
         if (repository.existsByUserAndBook(user, book)) {
-            throw new RuntimeException("You have already reviewed this book");
+            throw new AppException(ErrorCode.REVIEW_ALREADY_EXISTS);
         }
 
         repository.save(review);

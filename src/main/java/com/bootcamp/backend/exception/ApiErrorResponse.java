@@ -1,31 +1,16 @@
 package com.bootcamp.backend.exception;
 
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+
+@Getter
+@AllArgsConstructor
 public class ApiErrorResponse {
+
+    private int code;
+
     private int status;
 
     private String message;
 
-    public ApiErrorResponse() {
-    }
-
-    public ApiErrorResponse(int status, String message) {
-        this.status = status;
-        this.message = message;
-    }
-
-    public int getStatus() {
-        return status;
-    }
-
-    public String getMessage() {
-        return message;
-    }
-
-    public void setMessage(String message) {
-        this.message = message;
-    }
-
-    public void setStatus(int status) {
-        this.status = status;
-    }
 }

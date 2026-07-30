@@ -5,6 +5,8 @@ import com.bootcamp.backend.dto.request.RegisterRequest;
 import com.bootcamp.backend.dto.response.LoginResponse;
 import com.bootcamp.backend.dto.response.RegisterResponse;
 import com.bootcamp.backend.entity.User;
+import com.bootcamp.backend.exception.AppException;
+import com.bootcamp.backend.exception.ErrorCode;
 import com.bootcamp.backend.repository.UserRepository;
 import com.bootcamp.backend.security.JwtService;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -28,12 +30,12 @@ public class AuthService {
     //LOGIN
     public LoginResponse login(LoginRequest request){
         User user = repository.findByUsername(request.getUsername())
-                .orElseThrow(() -> new RuntimeException("Username not found"));
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
 
         boolean matched = passwordEncoder.matches(request.getPassword(), user.getPassword());
 
         if(!matched){
-            throw new RuntimeException("Wrong password");
+            throw new AppException(ErrorCode.LOGIN_FAILED);
         }
 
         String token = jwtService.generateToken(user.getUsername());
@@ -45,7 +47,7 @@ public class AuthService {
 
         String username = request.getUsername();
         if(repository.existsByUsername(username)) {
-            throw new RuntimeException("User name da ton tai");
+            throw new AppException(ErrorCode.USERNAME_ALREADY_EXISTS);
         }
 
         User user = new User();

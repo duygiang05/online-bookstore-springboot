@@ -1,0 +1,53 @@
+package com.bootcamp.backend.exception;
+
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import org.springframework.http.HttpStatus;
+
+@Getter
+@AllArgsConstructor
+public enum ErrorCode {
+    // ================= SUCCESSFUL =================
+    SUCCESS(1000, HttpStatus.OK, "Success"),
+
+    // ================= Authentication =================
+    UNAUTHORIZED(1001, HttpStatus.UNAUTHORIZED, "Unauthorized"),
+    INVALID_TOKEN(1002, HttpStatus.UNAUTHORIZED, "Invalid token"),
+    LOGIN_FAILED(1003, HttpStatus.BAD_REQUEST, "Username or password is incorrect"),
+
+    // ================= User =================
+    USER_NOT_FOUND(2001, HttpStatus.NOT_FOUND, "User not found"),
+    USERNAME_ALREADY_EXISTS(2002, HttpStatus.BAD_REQUEST, "Username already exists"),
+    EMAIL_ALREADY_EXISTS(2003, HttpStatus.BAD_REQUEST, "Email already exists"),
+
+    // ================= Book =================
+    BOOK_NOT_FOUND(3001, HttpStatus.NOT_FOUND, "Book not found"),
+    IMAGE_NOT_FOUND(3003, HttpStatus.NOT_FOUND, "Image not found"),
+    OUT_OF_STOCK(3002, HttpStatus.BAD_REQUEST, "Book is out of stock"),
+
+    // ================= Category =================
+    CATEGORY_NOT_FOUND(4001, HttpStatus.NOT_FOUND, "Category not found"),
+
+    // ================= Author =================
+    AUTHOR_NOT_FOUND(5001, HttpStatus.NOT_FOUND, "Author not found"),
+
+    // ================= Cart =================
+    CART_NOT_FOUND(6001, HttpStatus.NOT_FOUND, "Cart not found"),
+    CART_ITEM_NOT_FOUND(6002, HttpStatus.NOT_FOUND, "Cart item not found"),
+    INVALID_QUANTITY(6003, HttpStatus.BAD_REQUEST, "Invalid quantity"),
+
+    // ================= Favorite =================
+    FAVORITE_ALREADY_EXISTS(7001, HttpStatus.BAD_REQUEST, "Book already exists in favorites"),
+
+    // ================= Review =================
+    REVIEW_ALREADY_EXISTS(8001, HttpStatus.BAD_REQUEST, "You have already reviewed this book"),
+
+    // ================= Order =================
+    ORDER_NOT_FOUND(9001, HttpStatus.NOT_FOUND, "Order not found");
+
+    private final int code;
+
+    private final HttpStatus status;
+
+    private final String message;
+}

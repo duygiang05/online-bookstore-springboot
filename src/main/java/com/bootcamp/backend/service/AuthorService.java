@@ -3,6 +3,8 @@ package com.bootcamp.backend.service;
 import com.bootcamp.backend.dto.request.AuthorRequest;
 import com.bootcamp.backend.dto.response.AuthorResponse;
 import com.bootcamp.backend.entity.Author;
+import com.bootcamp.backend.exception.AppException;
+import com.bootcamp.backend.exception.ErrorCode;
 import com.bootcamp.backend.mapper.AuthorMapper;
 import com.bootcamp.backend.repository.AuthorRepository;
 import org.springframework.stereotype.Service;
@@ -27,7 +29,8 @@ public class AuthorService {
 
     //GET BY ID
     public AuthorResponse getById(Integer id) {
-        Author author = repository.findById(id).orElseThrow(()-> new RuntimeException("Author not found"));
+        Author author = repository.findById(id)
+                .orElseThrow(()-> new AppException(ErrorCode.AUTHOR_NOT_FOUND));
 
         return mapper.toResponse(author);
     }
@@ -48,7 +51,8 @@ public class AuthorService {
 
     //UPDATE
     public AuthorResponse update(Integer id , AuthorRequest request) {
-        Author author = repository.findById(id).orElseThrow(()-> new RuntimeException("Author not found"));
+        Author author = repository.findById(id)
+                .orElseThrow(()-> new AppException(ErrorCode.AUTHOR_NOT_FOUND));
 
         author.setBio(request.getBio());
         author.setName(request.getName());

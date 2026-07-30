@@ -5,7 +5,9 @@ import com.bootcamp.backend.dto.response.BookResponse;
 import com.bootcamp.backend.entity.Author;
 import com.bootcamp.backend.entity.Book;
 import com.bootcamp.backend.entity.Category;
+import com.bootcamp.backend.exception.AppException;
 import com.bootcamp.backend.exception.BookNotFoundException;
+import com.bootcamp.backend.exception.ErrorCode;
 import com.bootcamp.backend.mapper.BookMapper;
 import com.bootcamp.backend.repository.AuthorRepository;
 import com.bootcamp.backend.repository.BookRepository;
@@ -59,7 +61,7 @@ public class BookService {
     // GET BY ID
     public BookResponse getById(Integer id){
         Book book = bookRepository.findById(id).orElseThrow(() ->
-                new BookNotFoundException("Book not found"));
+                new AppException(ErrorCode.BOOK_NOT_FOUND));
         return mapper.toResponse(book);
     }
 
@@ -71,7 +73,7 @@ public class BookService {
     // UPDATE
     public BookResponse update(Integer id, BookRequest request){
         Book book = bookRepository.findById(id).orElseThrow(() ->
-                new BookNotFoundException("Book not found"));
+                new AppException(ErrorCode.BOOK_NOT_FOUND));
         book.setTitle(request.getTitle());
         book.setPrice(request.getPrice());
         book.setQuantity(request.getQuantity());
@@ -80,8 +82,10 @@ public class BookService {
     }
 
     private BookResponse getBookResponse(BookRequest request, Book book) {
-        Category category = categoryRepository.findById(request.getCategoryId()).orElseThrow();
-        Author author = authorRepository.findById(request.getAuthorId()).orElseThrow();
+        Category category = categoryRepository.findById(request.getCategoryId())
+                .orElseThrow(() ->new AppException(ErrorCode.CATEGORY_NOT_FOUND));
+        Author author = authorRepository.findById(request.getAuthorId())
+                .orElseThrow(() -> new AppException(ErrorCode.AUTHOR_NOT_FOUND));
         book.setCategory(category);
         book.setAuthor(author);
 
@@ -100,10 +104,10 @@ public class BookService {
 
     //UPLOAD IMAGE
     public BookResponse uploadImage(Integer id, MultipartFile image) throws IOException {
-        Book book = bookRepository.findById(id).orElseThrow(()->new BookNotFoundException("Book not found"));
+        Book book = bookRepository.findById(id).orElseThrow(()-> new AppException(ErrorCode.BOOK_NOT_FOUND));
 
         if(image.isEmpty()) {
-            throw new RuntimeException("Image not found");
+            throw new AppException(ErrorCode.IMAGE_NOT_FOUND);
         }
 
         String fileName = UUID.randomUUID() + "_" + image.getOriginalFilename();

@@ -6,6 +6,8 @@ import com.bootcamp.backend.entity.Book;
 import com.bootcamp.backend.entity.Cart;
 import com.bootcamp.backend.entity.CartItem;
 import com.bootcamp.backend.entity.User;
+import com.bootcamp.backend.exception.AppException;
+import com.bootcamp.backend.exception.ErrorCode;
 import com.bootcamp.backend.mapper.CartItemMapper;
 import com.bootcamp.backend.repository.BookRepository;
 import com.bootcamp.backend.repository.CartItemRepository;
@@ -33,11 +35,11 @@ public class CartService {
         this.cartRepository = cartRepository;
     }
 
-    //GET ALL BY CART ID
+    //CHECK CART EXIST (ELSE CREATE )
     public Cart checkCart() {
         String userName = SecurityUtil.getCurrentUsername();
         User user = userRepository.findByUsername(userName)
-                .orElseThrow(()->new RuntimeException("User not found"));
+                .orElseThrow(()->new AppException(ErrorCode.USER_NOT_FOUND));
 
         return cartRepository.findByUserId(user.getId())
                 .orElseGet(() -> {
@@ -47,9 +49,20 @@ public class CartService {
                 });
     }
 
+    //GET ALL CART_ITEM
     public List<CartItemResponse> getCart() {
         Cart cart = checkCart();
         return repository.findByCartId(cart.getId()).stream().map(cartItemMapper::toResponse).toList();
+    }
+
+
+    //UPDATE
+    public CartItemResponse update(CartItemRequest request,CartItem cartItem) {
+
+        cartItem.setQuantity(cartItem.getQuantity() + request.getQuantity());
+
+        repository.save(cartItem);
+        return cartItemMapper.toResponse(cartItem);
     }
 
     //ADD TO CART
@@ -58,12 +71,14 @@ public class CartService {
         Cart cart = checkCart();
 
         if(repository.existsByCartIdAndBookId(cart.getId(), request.getBookId())){
-            throw  new RuntimeException("DA TON TAI");
+            CartItem cartItem = repository.findByCartIdAndBookId(cart.getId(), request.getBookId());
+            return update(request,cartItem);
         }
 
         CartItem cartItem = cartItemMapper.toEntity(request);
 
-        Book book = bookRepository.findById(request.getBookId()).orElseThrow(()->new RuntimeException("Book not found"));
+        Book book = bookRepository.findById(request.getBookId())
+                .orElseThrow(()->new AppException(ErrorCode.BOOK_NOT_FOUND));
         cartItem.setBook(book);
 
         cartItem.setCart(cart);
