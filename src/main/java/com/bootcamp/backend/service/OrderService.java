@@ -80,7 +80,7 @@ public class OrderService {
 
         Order order = findOrder(orderId);
 
-        if(!order.getUser().getId().equals(user.getId())){
+        if(!"ADMIN".equalsIgnoreCase(user.getRole()) && !order.getUser().getId().equals(user.getId())){
             throw new AppException(ErrorCode.FORBIDDEN);
         }
 

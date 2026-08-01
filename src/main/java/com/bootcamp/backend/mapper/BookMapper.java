@@ -15,10 +15,21 @@ public class BookMapper {
         response.setPrice(book.getPrice());
         response.setQuantity(book.getQuantity());
         response.setImageUrl(book.getImageUrl());
+        response.setDescription(book.getDescription());
 
-        response.setCategoryName(book.getCategory().getName());
+        if (book.getCategory() != null) {
+            response.setCategoryName(book.getCategory().getName());
+            response.setCategoryId(book.getCategory().getId());
+        } else {
+            response.setCategoryName("—");
+        }
 
-        response.setAuthorName(book.getAuthor().getName());
+        if (book.getAuthor() != null) {
+            response.setAuthorName(book.getAuthor().getName());
+            response.setAuthorId(book.getAuthor().getId());
+        } else {
+            response.setAuthorName("—");
+        }
 
         return response;
     }

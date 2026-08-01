@@ -25,4 +25,9 @@ public class OrderItemResponse {
 
     private BigDecimal  subTotal;
 
+    private String authorName;
+
+    private String categoryName;
+
+
 }

@@ -34,7 +34,6 @@ public class BookRequest {
     @Positive
     private Integer authorId;
 
-    @NotBlank
     private String description;
 
 }

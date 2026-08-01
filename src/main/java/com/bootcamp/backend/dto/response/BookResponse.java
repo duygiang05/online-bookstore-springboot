@@ -20,10 +20,16 @@ public class BookResponse {
 
     private Integer quantity;
 
+    private Integer authorId;
+
     private String authorName;
+
+    private Integer categoryId;
 
     private String categoryName;
 
     private String imageUrl;
+
+    private String description;
 
 }

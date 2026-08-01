@@ -15,6 +15,7 @@ public class UserMapper {
         response.setFullName(user.getFullName());
         response.setUsername(user.getUsername());
         response.setEnabled(user.getEnabled());
+        response.setRole(user.getRole());
 
         return response;
     }

@@ -12,6 +12,7 @@ import com.bootcamp.backend.repository.AuthorRepository;
 import com.bootcamp.backend.repository.BookRepository;
 import com.bootcamp.backend.repository.CategoryRepository;
 
+import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -24,20 +25,14 @@ import java.io.File;
 import java.io.IOException;
 import java.util.UUID;
 
+@RequiredArgsConstructor
 @Service
 public class BookService {
 
-    @Autowired
-    private BookRepository bookRepository;
-
-    @Autowired
-    private CategoryRepository categoryRepository;
-
-    @Autowired
-    private AuthorRepository authorRepository;
-
-    @Autowired
-    private BookMapper mapper;
+    private final BookRepository bookRepository;
+    private final CategoryRepository categoryRepository;
+    private final AuthorRepository authorRepository;
+    private final BookMapper mapper;
 
     // CREATE
     public BookResponse create(BookRequest request){
@@ -75,6 +70,7 @@ public class BookService {
         book.setTitle(request.getTitle());
         book.setPrice(request.getPrice());
         book.setQuantity(request.getQuantity());
+        book.setDescription(request.getDescription());
 
         return getBookResponse(request, book);
     }
@@ -82,8 +78,10 @@ public class BookService {
     private BookResponse getBookResponse(BookRequest request, Book book) {
         Category category = categoryRepository.findById(request.getCategoryId())
                 .orElseThrow(() ->new AppException(ErrorCode.CATEGORY_NOT_FOUND));
+
         Author author = authorRepository.findById(request.getAuthorId())
                 .orElseThrow(() -> new AppException(ErrorCode.AUTHOR_NOT_FOUND));
+
         book.setCategory(category);
         book.setAuthor(author);
 
