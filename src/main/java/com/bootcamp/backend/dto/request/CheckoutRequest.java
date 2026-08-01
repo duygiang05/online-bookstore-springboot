@@ -1,6 +1,7 @@
 package com.bootcamp.backend.dto.request;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -16,7 +17,15 @@ import java.util.List;
 public class CheckoutRequest {
 
     @NotEmpty
-    @Valid
     private List<CheckoutItemRequest> items;
+
+    @NotBlank
+    private String receiverName;
+
+    @NotBlank
+    private String receiverPhone;
+
+    @NotBlank
+    private String shippingAddress;
 
 }

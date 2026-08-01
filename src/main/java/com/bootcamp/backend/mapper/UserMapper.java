@@ -9,12 +9,12 @@ public class UserMapper {
     public UserResponse toResponse(User user) {
         UserResponse response = new UserResponse();
 
-        user.setId(user.getId());
-        user.setEmail(user.getEmail());
-        user.setPhone(user.getPhone());
-        user.setFullName(user.getFullName());
-        user.setUsername(user.getUsername());
-        user.setEnable(user.getEnable());
+        response.setId(user.getId());
+        response.setEmail(user.getEmail());
+        response.setPhone(user.getPhone());
+        response.setFullName(user.getFullName());
+        response.setUsername(user.getUsername());
+        response.setEnabled(user.getEnabled());
 
         return response;
     }

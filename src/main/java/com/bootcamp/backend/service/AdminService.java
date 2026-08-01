@@ -36,10 +36,6 @@ public class AdminService {
         return userMapper.toResponse(user);
     }
 
-    //GET ALL ORDERS
-    public List<Order> getAllOrders(){
-        return orderRepository.findAll();
-    }
 
     @Transactional
     public UserResponse updateStatus(Integer id, UpdateUserStatusRequest request) {

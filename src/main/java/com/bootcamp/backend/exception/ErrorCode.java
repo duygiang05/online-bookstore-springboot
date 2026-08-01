@@ -47,6 +47,7 @@ public enum ErrorCode {
     REVIEW_ALREADY_EXISTS(8001, HttpStatus.BAD_REQUEST, "You have already reviewed this book"),
 
     // ================= Order =================
+    INVALID_ORDER_STATUS(9002, HttpStatus.BAD_REQUEST, "Invalid order status"),
     ORDER_NOT_FOUND(9001, HttpStatus.NOT_FOUND, "Order not found");
 
     private final int code;

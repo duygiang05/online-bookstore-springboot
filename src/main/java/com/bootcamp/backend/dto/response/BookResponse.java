@@ -5,6 +5,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
+
 @Setter
 @Getter
 @NoArgsConstructor
@@ -14,7 +16,7 @@ public class BookResponse {
 
     private String title;
 
-    private Double price;
+    private BigDecimal price;
 
     private Integer quantity;
 

@@ -6,6 +6,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 @Setter
@@ -25,7 +26,7 @@ public class Book {
     @Column(columnDefinition = "TEXT")
     private String description;
 
-    private Double price;
+    private BigDecimal price;
 
     private Integer quantity;
 

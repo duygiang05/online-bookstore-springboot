@@ -2,96 +2,147 @@ package com.bootcamp.backend.service;
 
 import com.bootcamp.backend.dto.request.CheckoutItemRequest;
 import com.bootcamp.backend.dto.request.CheckoutRequest;
+import com.bootcamp.backend.dto.response.OrderItemResponse;
+import com.bootcamp.backend.dto.response.OrderResponse;
 import com.bootcamp.backend.entity.*;
 import com.bootcamp.backend.exception.AppException;
 import com.bootcamp.backend.exception.ErrorCode;
+import com.bootcamp.backend.mapper.OrderItemMapper;
+import com.bootcamp.backend.mapper.OrderMapper;
 import com.bootcamp.backend.repository.*;
-import com.bootcamp.backend.security.SecurityUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.*;
+import java.math.BigDecimal;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 @RequiredArgsConstructor
 @Service
 public class OrderService {
+
     private final OrderItemRepository orderItemRepository;
     private final OrderRepository orderRepository;
     private final CartItemRepository cartItemRepository;
     private final BookRepository bookRepository;
-    private final UserRepository userRepository;
     private final CurrentUserService currentUserService;
+    private final OrderMapper orderMapper;
+    private final OrderItemMapper orderItemMapper;
 
+    //================ PRIVATE ===================
 
-    //GET ALL FOR ADMIN
-    public List<Order> getAll() {
-        return orderRepository.findAll();
+    private Order findOrder(Integer id){
+        return orderRepository.findById(id)
+                .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_FOUND));
     }
 
-    //GET ALL BY ORDER ID
-    public List<OrderItem> getOrderDetails(Integer orderId) {
+    private OrderResponse toResponse(Order order){
+
+        OrderResponse response = orderMapper.toResponse(order);
+
+        List<OrderItemResponse> items = orderItemRepository
+                .findByOrderId(order.getId())
+                .stream()
+                .map(orderItemMapper::toResponse)
+                .toList();
+
+        response.setItems(items);
+
+        return response;
+    }
+
+    private boolean isValidStatusTransition(OrderStatus current, OrderStatus next){
+
+        return switch (current){
+            case PENDING -> next == OrderStatus.CONFIRMED || next == OrderStatus.CANCELLED;
+            case CONFIRMED -> next == OrderStatus.SHIPPING;
+            case SHIPPING -> next == OrderStatus.COMPLETED;
+            case COMPLETED, CANCELLED -> false;
+        };
+    }
+    //================ ADMIN ===================
+
+    public List<OrderResponse> getAll(){
+
+        return orderRepository.findAll()
+                .stream()
+                .map(this::toResponse)
+                .toList();
+    }
+
+    //================ USER ===================
+
+    public OrderResponse getOrderDetails(Integer orderId){
 
         User user = currentUserService.getCurrentUser();
 
-        Order order = orderRepository.findById(orderId)
-                .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_FOUND));
+        Order order = findOrder(orderId);
 
-        if (!order.getUser().getId().equals(user.getId())) {
+        if(!order.getUser().getId().equals(user.getId())){
             throw new AppException(ErrorCode.FORBIDDEN);
         }
 
-        return orderItemRepository.findByOrderId(orderId);
+        return toResponse(order);
     }
 
-    //GET ALL ORDER BY USER ID
-    public List<Order> getAllMyOrders() {
+    public List<OrderResponse> getAllMyOrders(){
+
         User user = currentUserService.getCurrentUser();
 
-        return orderRepository.findByUserId(user.getId());
+        return orderRepository.findByUserId(user.getId())
+                .stream()
+                .map(this::toResponse)
+                .toList();
     }
 
-    //CHECK OUT ORDER
+    //================ CHECKOUT ===================
+
     @Transactional
-    public Order checkout(CheckoutRequest request) {
-        //tim user theo username
+    public OrderResponse checkout(CheckoutRequest request){
+
         User user = currentUserService.getCurrentUser();
 
-        //map luu cart_item_id va quantity
         Map<CartItem,Integer> validCartItems = new HashMap<>();
 
-        double totalAmount = 0.0;
-        //duyet toan bo cart
-        for(CheckoutItemRequest items : request.getItems()) {
-            CartItem cartItem = cartItemRepository
-                    .findById(items.getCartItemId())
+        BigDecimal totalAmount = BigDecimal.ZERO;
+
+        for(CheckoutItemRequest item : request.getItems()){
+
+            CartItem cartItem = cartItemRepository.findById(item.getCartItemId())
                     .orElseThrow(() -> new AppException(ErrorCode.CART_ITEM_NOT_FOUND));
 
-            if (!cartItem.getCart().getUser().getId().equals(user.getId())) {
+            if(!cartItem.getCart().getUser().getId().equals(user.getId())){
                 throw new AppException(ErrorCode.FORBIDDEN);
             }
 
             Book book = cartItem.getBook();
 
-            //check ton kho
-            if(items.getQuantity() > book.getQuantity()) {
-                throw  new AppException(ErrorCode.OUT_OF_STOCK);
+            if(item.getQuantity() > book.getQuantity()){
+                throw new AppException(ErrorCode.OUT_OF_STOCK);
             }
 
-            //tinh tong tien
-            totalAmount += items.getQuantity() * book.getPrice();
-            validCartItems.put(cartItem,items.getQuantity());
+            BigDecimal subTotal = book.getPrice()
+                    .multiply(BigDecimal.valueOf(item.getQuantity()));
+
+            totalAmount = totalAmount.add(subTotal);
+            validCartItems.put(cartItem,item.getQuantity());
         }
 
-        //TAO ORDER
         Order order = new Order();
 
-        order.setTotalAmount(totalAmount);
         order.setUser(user);
         order.setStatus(OrderStatus.PENDING);
+        order.setTotalAmount(totalAmount);
+
+        order.setReceiverName(request.getReceiverName());
+        order.setReceiverPhone(request.getReceiverPhone());
+        order.setShippingAddress(request.getShippingAddress());
+
         orderRepository.save(order);
 
-        for (Map.Entry<CartItem,Integer> entry : validCartItems.entrySet()) {
+        for(Map.Entry<CartItem,Integer> entry : validCartItems.entrySet()){
 
             CartItem cartItem = entry.getKey();
 
@@ -99,30 +150,43 @@ public class OrderService {
 
             Book book = cartItem.getBook();
 
-            // 1. Tạo OrderItem
             OrderItem orderItem = new OrderItem();
 
+            orderItem.setOrder(order);
             orderItem.setBook(book);
             orderItem.setQuantity(quantity);
             orderItem.setPrice(book.getPrice());
-            orderItem.setOrder(order);
 
             orderItemRepository.save(orderItem);
 
-            // 2. Giảm số lượng Book
+            // cập nhật tồn kho
             book.setQuantity(book.getQuantity() - quantity);
-            bookRepository.save(book);
 
-            // 3. Update Cart
-            if(quantity.equals(cartItem.getQuantity())) {
-                cartItemRepository.deleteById(cartItem.getId());
-            }
-            else {
+            // cập nhật giỏ hàng
+            if(quantity.equals(cartItem.getQuantity())){
+                cartItemRepository.delete(cartItem);
+            }else{
                 cartItem.setQuantity(cartItem.getQuantity() - quantity);
-                cartItemRepository.save(cartItem);
             }
         }
 
-        return order;
+        return toResponse(order);
+    }
+
+    //UPDATE STATUS (ADMIN)
+    public OrderResponse updateStatus(Integer id, OrderStatus status){
+
+        Order order = findOrder(id);
+
+        if(!isValidStatusTransition(order.getStatus(), status)){
+            throw new AppException(ErrorCode.INVALID_ORDER_STATUS);
+        }
+
+        order.setStatus(status);
+
+        orderRepository.save(order);
+
+        return toResponse(order);
+
     }
 }

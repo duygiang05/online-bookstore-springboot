@@ -7,6 +7,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
+
 @Entity
 @Table(name = "orderItems", uniqueConstraints = {@UniqueConstraint(columnNames = {"order_id", "book_id"})})
 @Getter
@@ -27,7 +29,7 @@ public class OrderItem {
     @JoinColumn(name = "order_id",nullable = false)
     private Order order;
 
-    private Double price;
+    private BigDecimal price;
 
     private Integer quantity;
 }
