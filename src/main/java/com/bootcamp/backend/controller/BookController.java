@@ -31,6 +31,7 @@ public class BookController {
     //GET ALL
     @GetMapping
     public ApiResponse<Page<BookResponse>> getAll(
+            @Valid
             @RequestParam(defaultValue="0") int page,
             @RequestParam(defaultValue="10") int size,
             @RequestParam(defaultValue="id") String sortBy, 
@@ -41,30 +42,32 @@ public class BookController {
 
     //GET BY ID
     @GetMapping("/{id}")
-    public ApiResponse<BookResponse> getById(@PathVariable Integer id){
+    public ApiResponse<BookResponse> getById(@Valid @PathVariable Integer id){
         return ApiResponse.success(service.getById(id));
     }
 
     //UPDATE
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ApiResponse<BookResponse> update(@PathVariable Integer id,@Valid @RequestBody BookRequest request){
+    public ApiResponse<BookResponse> update(@Valid @PathVariable Integer id,@Valid @RequestBody BookRequest request){
         return ApiResponse.success(service.update(id, request));
     }
 
     //DELETE BY ID
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
-    public ApiResponse<Void> delete(@PathVariable Integer id){
+    public ApiResponse<Void> delete(@Valid @PathVariable Integer id){
         service.delete(id);
         return ApiResponse.success();
     }
 
     //SEARCH
     @GetMapping("/search")
-    public ApiResponse<Page<BookResponse>> search(@RequestParam String keyword,
-                                     @RequestParam(defaultValue="0") int page,
-                                     @RequestParam(defaultValue="10") int size){
+    public ApiResponse<Page<BookResponse>> search(
+            @Valid
+            @RequestParam String keyword,
+            @RequestParam(defaultValue="0") int page,
+            @RequestParam(defaultValue="10") int size){
 
         return ApiResponse.success(service.search(keyword, page, size));
     }
@@ -72,7 +75,10 @@ public class BookController {
     //UPLOAD IMAGE
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping("/{id}/image")
-    public ApiResponse<BookResponse> uploadImage(@PathVariable Integer id , @RequestParam MultipartFile image) throws IOException {
+    public ApiResponse<BookResponse> uploadImage(
+            @Valid
+            @PathVariable Integer id ,
+            @RequestParam MultipartFile image) throws IOException {
         return ApiResponse.success(service.uploadImage(id,image));
     }
 }

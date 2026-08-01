@@ -13,10 +13,13 @@ public enum ErrorCode {
     // ================= Authentication =================
     UNAUTHORIZED(1001, HttpStatus.UNAUTHORIZED, "Unauthorized"),
     INVALID_TOKEN(1002, HttpStatus.UNAUTHORIZED, "Invalid token"),
+    INVALID_PASSWORD(1004, HttpStatus.UNAUTHORIZED, "New password must be different from old password"),
     LOGIN_FAILED(1003, HttpStatus.BAD_REQUEST, "Username or password is incorrect"),
+    FORBIDDEN(1403, HttpStatus.FORBIDDEN, "Access denied"),
 
     // ================= User =================
     USER_NOT_FOUND(2001, HttpStatus.NOT_FOUND, "User not found"),
+    USER_DISABLED(2004, HttpStatus.NOT_FOUND, "User is disabled"),
     USERNAME_ALREADY_EXISTS(2002, HttpStatus.BAD_REQUEST, "Username already exists"),
     EMAIL_ALREADY_EXISTS(2003, HttpStatus.BAD_REQUEST, "Email already exists"),
 
@@ -38,6 +41,7 @@ public enum ErrorCode {
 
     // ================= Favorite =================
     FAVORITE_ALREADY_EXISTS(7001, HttpStatus.BAD_REQUEST, "Book already exists in favorites"),
+    FAVORITE_NOT_FOUND(7001, HttpStatus.NOT_FOUND, "Favorite not found"),
 
     // ================= Review =================
     REVIEW_ALREADY_EXISTS(8001, HttpStatus.BAD_REQUEST, "You have already reviewed this book"),

@@ -1,5 +1,6 @@
 package com.bootcamp.backend.dto.request;
 
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import lombok.AllArgsConstructor;
@@ -18,5 +19,6 @@ public class CheckoutItemRequest {
 
     @NotNull
     @Positive
+    @Min(1)
     private Integer quantity;
 }

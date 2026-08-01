@@ -15,10 +15,13 @@ import com.bootcamp.backend.repository.CartRepository;
 import com.bootcamp.backend.repository.UserRepository;
 import com.bootcamp.backend.security.SecurityUtil;
 import jakarta.transaction.Transactional;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Objects;
 
+@RequiredArgsConstructor
 @Service
 public class CartService {
     private final CartItemRepository repository;
@@ -26,20 +29,12 @@ public class CartService {
     private final BookRepository bookRepository;
     private final UserRepository userRepository;
     private final CartRepository cartRepository;
+    private final CurrentUserService currentUserService;
 
-    public CartService(CartItemRepository repository, CartItemMapper cartItemMapper, BookRepository bookRepository, UserRepository userRepository, CartRepository cartRepository) {
-        this.repository = repository;
-        this.cartItemMapper = cartItemMapper;
-        this.bookRepository = bookRepository;
-        this.userRepository = userRepository;
-        this.cartRepository = cartRepository;
-    }
 
     //CHECK CART EXIST (ELSE CREATE )
     public Cart checkCart() {
-        String userName = SecurityUtil.getCurrentUsername();
-        User user = userRepository.findByUsername(userName)
-                .orElseThrow(()->new AppException(ErrorCode.USER_NOT_FOUND));
+        User user = currentUserService.getCurrentUser();
 
         return cartRepository.findByUserId(user.getId())
                 .orElseGet(() -> {
@@ -56,12 +51,41 @@ public class CartService {
     }
 
 
-    //UPDATE
+    //UPDATE (IN CART TO CART)
     public CartItemResponse update(CartItemRequest request,CartItem cartItem) {
 
         cartItem.setQuantity(cartItem.getQuantity() + request.getQuantity());
 
         repository.save(cartItem);
+        return cartItemMapper.toResponse(cartItem);
+    }
+
+    //UPDATE QUANTITY (IN CART)
+    @Transactional
+    public CartItemResponse updateQuantity(Integer cartItemId, Integer quantity) {
+        User user = currentUserService.getCurrentUser();
+
+        CartItem cartItem = repository.findById(cartItemId)
+                .orElseThrow(() -> new AppException(ErrorCode.CART_ITEM_NOT_FOUND));
+
+        if (!cartItem.getCart().getUser().getId().equals(user.getId())) {
+            throw new AppException(ErrorCode.UNAUTHORIZED);
+        }
+
+        if (quantity <= 0) {
+            throw new AppException(ErrorCode.INVALID_QUANTITY);
+        }
+
+        Book book = cartItem.getBook();
+
+        if (quantity > book.getQuantity()) {
+            throw new AppException(ErrorCode.OUT_OF_STOCK);
+        }
+
+        cartItem.setQuantity(quantity);
+
+        repository.save(cartItem);
+
         return cartItemMapper.toResponse(cartItem);
     }
 
@@ -79,16 +103,30 @@ public class CartService {
 
         Book book = bookRepository.findById(request.getBookId())
                 .orElseThrow(()->new AppException(ErrorCode.BOOK_NOT_FOUND));
-        cartItem.setBook(book);
 
+        if(cartItem.getQuantity() > book.getQuantity()) {
+            throw new AppException(ErrorCode.OUT_OF_STOCK);
+        }
+
+        cartItem.setBook(book);
         cartItem.setCart(cart);
 
         repository.save(cartItem);
 
         return cartItemMapper.toResponse(cartItem);
     }
+
     //DELETE
+    @Transactional
     public void remove(Integer cartItemId) {
+        User user = currentUserService.getCurrentUser();
+
+        CartItem cartItem = repository.findById(cartItemId)
+                .orElseThrow(()->new AppException(ErrorCode.CART_ITEM_NOT_FOUND));
+
+        if(!Objects.equals(cartItem.getCart().getUser().getId(), user.getId())) {
+            throw new AppException(ErrorCode.UNAUTHORIZED);
+        }
         repository.deleteById(cartItemId);
     }
 }

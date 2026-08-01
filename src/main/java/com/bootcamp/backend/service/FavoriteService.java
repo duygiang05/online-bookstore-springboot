@@ -11,43 +11,45 @@ import com.bootcamp.backend.repository.BookRepository;
 import com.bootcamp.backend.repository.FavoriteRepository;
 import com.bootcamp.backend.repository.UserRepository;
 import com.bootcamp.backend.security.SecurityUtil;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Objects;
 
+@RequiredArgsConstructor
 @Service
 public class FavoriteService {
     private final FavoriteRepository repository;
     private final FavoriteMapper mapper;
     private final BookRepository bookRepository;
     private final UserRepository userRepository;
+    private final CurrentUserService currentUserService;
 
-    public FavoriteService (FavoriteRepository repository, FavoriteMapper mapper, BookRepository bookRepository, UserRepository userRepository){
-        this.repository = repository;
-        this.mapper = mapper;
-        this.bookRepository = bookRepository;
-        this.userRepository = userRepository;
-    }
 
     //GET ALL
     public List<FavoriteResponse> getMyFavorite() {
-        String userName = SecurityUtil.getCurrentUsername();
-        User user = userRepository.findByUsername(userName)
-                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        User user = currentUserService.getCurrentUser();
 
         return repository.findByUserId(user.getId()).stream().map(mapper::toResponse).toList();
     }
 
     //DELETE BY ID
     public void delete(Integer id) {
+        User user = currentUserService.getCurrentUser();
+
+        Favorite favorite = repository.findById(id)
+                        .orElseThrow(()->new AppException(ErrorCode.FAVORITE_NOT_FOUND));
+        if(!Objects.equals(favorite.getUser().getId(), user.getId())) {
+            throw new AppException(ErrorCode.UNAUTHORIZED);
+        }
+
         repository.deleteById(id);
     }
 
     //ADD
     public void add(Integer bookId) {
-        String userName = SecurityUtil.getCurrentUsername();
-        User user = userRepository.findByUsername(userName)
-                .orElseThrow(()->new AppException(ErrorCode.USER_NOT_FOUND));
+        User user = currentUserService.getCurrentUser();
 
         if(checkExists(user.getId(),bookId)) {
             throw new AppException(ErrorCode.FAVORITE_ALREADY_EXISTS);
@@ -64,7 +66,7 @@ public class FavoriteService {
     }
 
     //CHECK EXISTS
-    boolean checkExists(Integer userId,Integer bookId) {
+    private boolean checkExists(Integer userId,Integer bookId) {
         return repository.existsByUserIdAndBookId(userId,bookId) ;
     }
 }

@@ -9,33 +9,31 @@ import com.bootcamp.backend.exception.AppException;
 import com.bootcamp.backend.exception.ErrorCode;
 import com.bootcamp.backend.repository.UserRepository;
 import com.bootcamp.backend.security.JwtService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+@RequiredArgsConstructor
 @Service
 public class AuthService {
-    private final UserRepository repository;
 
+    private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
 
-    public AuthService(UserRepository repository,
-                       PasswordEncoder passwordEncoder,
-                       JwtService jwtService){
-        this.repository = repository;
-        this.passwordEncoder = passwordEncoder;
-        this.jwtService = jwtService;
-    }
 
     //LOGIN
     public LoginResponse login(LoginRequest request){
-        User user = repository.findByUsername(request.getUsername())
-                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        User user = userRepository.findByUsername(request.getUsername())
+                .orElseThrow(() -> new AppException(ErrorCode.LOGIN_FAILED));
 
         boolean matched = passwordEncoder.matches(request.getPassword(), user.getPassword());
 
         if(!matched){
             throw new AppException(ErrorCode.LOGIN_FAILED);
+        }
+        if (!user.getEnabled()) {
+            throw new AppException(ErrorCode.USER_DISABLED);
         }
 
         String token = jwtService.generateToken(user.getUsername());
@@ -46,8 +44,12 @@ public class AuthService {
     public RegisterResponse register(RegisterRequest request){
 
         String username = request.getUsername();
-        if(repository.existsByUsername(username)) {
+        if(userRepository.existsByUsername(username)) {
             throw new AppException(ErrorCode.USERNAME_ALREADY_EXISTS);
+        }
+
+        if(userRepository.existsByEmail(request.getEmail())) {
+            throw new AppException(ErrorCode.EMAIL_ALREADY_EXISTS);
         }
 
         User user = new User();
@@ -59,7 +61,7 @@ public class AuthService {
         user.setPhone(request.getPhone());
         user.setFullName(request.getFullName());
 
-        repository.save(user);
+        userRepository.save(user);
 
         return new RegisterResponse("Register Success");
     }

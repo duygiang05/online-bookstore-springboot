@@ -6,7 +6,6 @@ import com.bootcamp.backend.entity.Author;
 import com.bootcamp.backend.entity.Book;
 import com.bootcamp.backend.entity.Category;
 import com.bootcamp.backend.exception.AppException;
-import com.bootcamp.backend.exception.BookNotFoundException;
 import com.bootcamp.backend.exception.ErrorCode;
 import com.bootcamp.backend.mapper.BookMapper;
 import com.bootcamp.backend.repository.AuthorRepository;
@@ -23,7 +22,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.List;
 import java.util.UUID;
 
 @Service

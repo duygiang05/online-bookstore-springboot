@@ -4,6 +4,7 @@ import com.bootcamp.backend.dto.request.AuthorRequest;
 import com.bootcamp.backend.dto.response.ApiResponse;
 import com.bootcamp.backend.dto.response.AuthorResponse;
 import com.bootcamp.backend.service.AuthorService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -24,28 +25,28 @@ public class AuthorController {
 
     //GET BY ID
     @GetMapping("/{id}")
-    public ApiResponse<AuthorResponse> getById(@PathVariable Integer id) {
+    public ApiResponse<AuthorResponse> getById(@Valid @PathVariable Integer id) {
         return ApiResponse.success(service.getById(id));
     }
 
     //ADD
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping
-    public ApiResponse<AuthorResponse> create(@RequestBody AuthorRequest request) {
+    public ApiResponse<AuthorResponse> create(@Valid @RequestBody AuthorRequest request) {
         return ApiResponse.success(service.create(request));
     }
 
     //UPDATE
     @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{id}")
-    public ApiResponse<AuthorResponse> update(@PathVariable Integer id, @RequestBody AuthorRequest request) {
+    public ApiResponse<AuthorResponse> update(@Valid @PathVariable Integer id, @RequestBody AuthorRequest request) {
         return ApiResponse.success(service.update(id,request));
     }
 
     //DELETE
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
-    public ApiResponse<Void> delete(@PathVariable Integer id) {
+    public ApiResponse<Void> delete(@Valid @PathVariable Integer id) {
         service.delete(id);
         return ApiResponse.success();
     }

@@ -2,6 +2,7 @@ package com.bootcamp.backend.service;
 
 import com.bootcamp.backend.dto.request.ReviewRequest;
 import com.bootcamp.backend.dto.response.RegisterResponse;
+import com.bootcamp.backend.dto.response.ReviewListResponse;
 import com.bootcamp.backend.dto.response.ReviewResponse;
 import com.bootcamp.backend.entity.Book;
 import com.bootcamp.backend.entity.Review;
@@ -14,37 +15,50 @@ import com.bootcamp.backend.repository.BookRepository;
 import com.bootcamp.backend.repository.ReviewRepository;
 import com.bootcamp.backend.repository.UserRepository;
 import com.bootcamp.backend.security.SecurityUtil;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 
+@RequiredArgsConstructor
 @Service
 public class ReviewService {
     private final ReviewRepository repository;
     private final ReviewMapper mapper;
     private final UserRepository userRepository;
     private final BookRepository bookRepository;
+    private final CurrentUserService currentUserService;
 
-    public ReviewService(ReviewRepository repository, ReviewMapper mapper, UserRepository userRepository, BookRepository bookRepository) {
-        this.repository = repository;
-        this.mapper = mapper;
-        this.userRepository = userRepository;
-        this.bookRepository = bookRepository;
-    }
 
     //GET ALL BY BOOK ID
-    public List<ReviewResponse> getAllByBookId(Integer bookId) {
-        return repository.findByBookId(bookId).stream().map(mapper::toResponse).toList();
+    public ReviewListResponse getAllByBookId(Integer bookId) {
+
+        List<ReviewResponse> responses = repository
+                .findByBookId(bookId)
+                .stream()
+                .map(mapper::toResponse)
+                .toList();
+
+        double average = responses
+                .stream()
+                .mapToInt(ReviewResponse::getRating)
+                .average()
+                .orElse(0.0);
+
+        average = Math.round(average * 10.0) / 10.0;
+
+        return new ReviewListResponse(
+                average,
+                responses.size(),
+                responses
+        );
     }
 
     //CREATE
     public ReviewResponse create(ReviewRequest request) {
         Review review = mapper.toEntity(request);
 
-        String username = SecurityUtil.getCurrentUsername();
-
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+        User user = currentUserService.getCurrentUser();
         review.setUser(user);
 
         Book book = bookRepository.findById(request.getBookId())

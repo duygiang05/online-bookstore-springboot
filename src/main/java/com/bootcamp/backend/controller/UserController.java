@@ -1,13 +1,13 @@
 package com.bootcamp.backend.controller;
 
+import com.bootcamp.backend.dto.request.ChangePasswordRequest;
+import com.bootcamp.backend.dto.request.UpdateProfileRequest;
 import com.bootcamp.backend.dto.response.ApiResponse;
-import com.bootcamp.backend.entity.User;
+import com.bootcamp.backend.dto.response.UserResponse;
 import com.bootcamp.backend.service.UserService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RequiredArgsConstructor
 @RestController
@@ -17,7 +17,22 @@ public class UserController {
 
     // GET MY INFO
     @GetMapping()
-    public ApiResponse<User> getMyProfile(){
+    public ApiResponse<UserResponse> getMyProfile(){
         return ApiResponse.success(service.getMyInfo());
+    }
+
+    //UPDATE PROFILE
+    @PutMapping("/update")
+    public ApiResponse<UserResponse> updateProfile(@Valid @RequestBody UpdateProfileRequest request) {
+        return ApiResponse.success(service.updateProfile(request));
+    }
+
+    //CHANGE PASSWORD
+    @PutMapping("/change-password")
+    public ApiResponse<Void> changePassword(@Valid @RequestBody ChangePasswordRequest request) {
+
+        service.changePassword(request);
+
+        return ApiResponse.success();
     }
 }
