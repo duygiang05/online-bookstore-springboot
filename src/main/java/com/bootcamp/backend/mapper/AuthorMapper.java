@@ -12,6 +12,7 @@ public class AuthorMapper {
 
         response.setBio(author.getBio());
         response.setName(author.getName());
+        response.setId(author.getId());
 
         return response;
     }

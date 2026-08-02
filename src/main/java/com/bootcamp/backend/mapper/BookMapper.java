@@ -40,6 +40,7 @@ public class BookMapper {
         book.setTitle(request.getTitle());
         book.setPrice(request.getPrice());
         book.setQuantity(request.getQuantity());
+        book.setDescription(request.getDescription());
 
         return book;
     }

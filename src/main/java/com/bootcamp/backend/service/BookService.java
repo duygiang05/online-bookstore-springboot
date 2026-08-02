@@ -91,11 +91,34 @@ public class BookService {
     }
 
     // SEARCH
-    public Page<BookResponse> search(String keyword, int page, int size){
+    public Page<BookResponse> search(
+            String keyword,
+            Integer authorId,
+            Integer categoryId,
+            Double minPrice,
+            Double maxPrice,
+            String sortBy,
+            String sortDirection,
+            int page,
+            int size) {
 
-        Pageable pageable = PageRequest.of(page,size);
+        // 1. Kiểm tra trường sắp xếp (mặc định theo "id")
+        String actualSortBy = (sortBy != null && !sortBy.isBlank()) ? sortBy : "id";
 
-        return bookRepository.findByTitleContainingIgnoreCase(keyword, pageable).map(mapper::toResponse);
+        // 2. Kiểm tra hướng sắp xếp (mặc định giảm dần "desc")
+        Sort.Direction direction = "asc".equalsIgnoreCase(sortDirection)
+                ? Sort.Direction.ASC
+                : Sort.Direction.DESC;
+
+        // 3. Ghép Phân trang + Sắp xếp
+        Pageable pageable = PageRequest.of(page, size, Sort.by(direction, actualSortBy));
+
+        // 4. Xử lý chuỗi rỗng của keyword thành null
+        String cleanKeyword = (keyword != null && !keyword.isBlank()) ? keyword.trim() : null;
+
+        // 5. Gọi Repository
+        return bookRepository.searchBooks(cleanKeyword, authorId, categoryId, minPrice, maxPrice, pageable)
+                .map(mapper::toResponse);
     }
 
     //UPLOAD IMAGE

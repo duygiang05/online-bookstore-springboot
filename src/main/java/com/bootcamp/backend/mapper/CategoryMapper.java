@@ -11,6 +11,7 @@ public class CategoryMapper {
         CategoryResponse response = new CategoryResponse();
 
         response.setName(category.getName());
+        response.setId(category.getId());
 
         return response;
     }

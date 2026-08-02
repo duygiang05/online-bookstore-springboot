@@ -10,6 +10,8 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 public class AuthorResponse {
+    private Integer id;
+    
     private String bio;
 
     private String name;

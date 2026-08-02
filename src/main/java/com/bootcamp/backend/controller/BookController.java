@@ -64,12 +64,18 @@ public class BookController {
     //SEARCH
     @GetMapping("/search")
     public ApiResponse<Page<BookResponse>> search(
-            @Valid
-            @RequestParam String keyword,
-            @RequestParam(defaultValue="0") int page,
-            @RequestParam(defaultValue="10") int size){
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) Integer authorId,
+            @RequestParam(required = false) Integer categoryId,
+            @RequestParam(required = false) Double minPrice,
+            @RequestParam(required = false) Double maxPrice,
+            @RequestParam(defaultValue = "id") String sortBy,
+            @RequestParam(defaultValue = "desc") String sortDirection,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
 
-        return ApiResponse.success(service.search(keyword, page, size));
+        return ApiResponse.success(
+                service.search(keyword, authorId, categoryId, minPrice, maxPrice, sortBy, sortDirection, page, size));
     }
 
     //UPLOAD IMAGE
@@ -78,7 +84,7 @@ public class BookController {
     public ApiResponse<BookResponse> uploadImage(
             @Valid
             @PathVariable Integer id ,
-            @RequestParam MultipartFile image) throws IOException {
+            @RequestParam("image") MultipartFile image) throws IOException {
         return ApiResponse.success(service.uploadImage(id,image));
     }
 }
