@@ -1,53 +1,74 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { Routes, Route } from "react-router-dom";
+import { AuthProvider } from "./context/AuthContext.jsx";
+import { ToastProvider } from "./context/ToastContext.jsx";
+import { ModalProvider } from "./context/ModalContext.jsx";
+import ProtectedRoute from "./components/layout/ProtectedRoute.jsx";
+import UserLayout from "./components/layout/UserLayout.jsx";
+import AdminLayout from "./components/layout/AdminLayout.jsx";
+import AuthLayout from "./components/layout/AuthLayout.jsx";
 
-import HomePage from "./pages/HomePage";
-import BookDetailPage from "./pages/BookDetailPage";
-import LoginPage from "./pages/LoginPage.jsx";
-import ProtectedRoute from "./components/ProtectedRoute";
-import ProfilePage from "./pages/ProfilePage";
-import MainLayout from "./layouts/MainLayout.jsx";
+import HomePage from "./pages/home/HomePage.jsx";
+import LoginPage from "./pages/auth/LoginPage.jsx";
+import RegisterPage from "./pages/auth/RegisterPage.jsx";
+import BookDetailPage from "./pages/book/BookDetailPage.jsx";
+import SearchResultPage from "./pages/search/SearchResultPage.jsx";
+import CartPage from "./pages/cart/CartPage.jsx";
+import CheckoutPage from "./pages/checkout/CheckoutPage.jsx";
+import FavoritePage from "./pages/favorite/FavoritePage.jsx";
+import MyOrdersPage from "./pages/orders/MyOrdersPage.jsx";
+import OrderDetailPage from "./pages/orders/OrderDetailPage.jsx";
+import MyProfilePage from "./pages/profile/MyProfilePage.jsx";
+
+import DashboardPage from "./pages/admin/DashboardPage.jsx";
+import AdminUsersPage from "./pages/admin/AdminUsersPage.jsx";
+import AdminCategoryPage from "./pages/admin/AdminCategoryPage.jsx";
+import AdminAuthorsPage from "./pages/admin/AdminAuthorsPage.jsx";
+import AdminOrdersPage from "./pages/admin/AdminOrdersPage.jsx";
+import AdminOrderDetailPage from "./pages/admin/AdminOrderDetailPage.jsx";
+import AdminBooksPage from "./pages/admin/AdminBooksPage.jsx";
 
 function App() {
-
     return (
-
-        <BrowserRouter>
-
+        <AuthProvider>
+            <ToastProvider>
+            <ModalProvider>
             <Routes>
-
-                <Route element={<MainLayout />}>
-
-                    <Route
-                        path="/"
-                        element={<HomePage />}
-                    />
-
-                    <Route
-                        path="/books/:id"
-                        element={<BookDetailPage />}
-                    />
-
+                <Route element={<AuthLayout />}>
+                    <Route path="/login" element={<LoginPage />} />
+                    <Route path="/register" element={<RegisterPage />} />
                 </Route>
 
-                <Route
-                    path="/login"
-                    element={<LoginPage />}
-                />
-                <Route
-                    path="/profile"
-                    element={
-                        <ProtectedRoute>
-                            <ProfilePage />
-                        </ProtectedRoute>
-                    }
-                />
+                <Route element={<UserLayout />}>
+                    <Route path="/" element={<HomePage />} />
+                    <Route path="/books/:id" element={<BookDetailPage />} />
+                    <Route path="/search" element={<SearchResultPage />} />
+
+                    <Route element={<ProtectedRoute />}>
+                        <Route path="/cart" element={<CartPage />} />
+                        <Route path="/checkout" element={<CheckoutPage />} />
+                        <Route path="/favorite" element={<FavoritePage />} />
+                        <Route path="/myorders" element={<MyOrdersPage />} />
+                        <Route path="/myorders/details" element={<OrderDetailPage />} />
+                        <Route path="/myprofile" element={<MyProfilePage />} />
+                    </Route>
+                </Route>
+
+                <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
+                    <Route element={<AdminLayout />}>
+                        <Route path="/admin" element={<DashboardPage />} />
+                        <Route path="/admin/users" element={<AdminUsersPage />} />
+                        <Route path="/admin/categories" element={<AdminCategoryPage />} />
+                        <Route path="/admin/authors" element={<AdminAuthorsPage />} />
+                        <Route path="/admin/orders" element={<AdminOrdersPage />} />
+                        <Route path="/admin/orders/:id" element={<AdminOrderDetailPage />} />
+                        <Route path="/admin/books" element={<AdminBooksPage />} />
+                    </Route>
+                </Route>
             </Routes>
-
-
-        </BrowserRouter>
-
+            </ModalProvider>
+            </ToastProvider>
+        </AuthProvider>
     );
-
 }
 
 export default App;

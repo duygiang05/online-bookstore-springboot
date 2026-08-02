@@ -1,0 +1,20 @@
+.book-card--list {
+  flex-direction: row;
+  align-items: flex-start;
+}
+
+.book-card--list .book-card-image {
+  width: 100px;
+  aspect-ratio: 3/4;
+  flex-shrink: 0;
+}
+
+.book-card--list:hover {
+  transform: none;
+}
+
+.book-card-qty span {
+  min-width: 28px;
+  text-align: center;
+  font-weight: 500;
+}
