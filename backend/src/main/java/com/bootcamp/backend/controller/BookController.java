@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 
 @RequiredArgsConstructor
 @RestController
@@ -42,14 +43,14 @@ public class BookController {
 
     //GET BY ID
     @GetMapping("/{id}")
-    public ApiResponse<BookResponse> getById(@Valid @PathVariable Integer id){
+    public ApiResponse<BookResponse> getById(@PathVariable Integer id){
         return ApiResponse.success(service.getById(id));
     }
 
     //UPDATE
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ApiResponse<BookResponse> update(@Valid @PathVariable Integer id,@Valid @RequestBody BookRequest request){
+    public ApiResponse<BookResponse> update(@PathVariable Integer id,@Valid @RequestBody BookRequest request){
         return ApiResponse.success(service.update(id, request));
     }
 
@@ -67,15 +68,16 @@ public class BookController {
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Integer authorId,
             @RequestParam(required = false) Integer categoryId,
-            @RequestParam(required = false) Double minPrice,
-            @RequestParam(required = false) Double maxPrice,
+            @RequestParam(required = false) Integer publisherId,
+            @RequestParam(required = false) BigDecimal minPrice,
+            @RequestParam(required = false) BigDecimal maxPrice,
             @RequestParam(defaultValue = "id") String sortBy,
             @RequestParam(defaultValue = "desc") String sortDirection,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
 
         return ApiResponse.success(
-                service.search(keyword, authorId, categoryId, minPrice, maxPrice, sortBy, sortDirection, page, size));
+                service.search(keyword, authorId, categoryId, publisherId, minPrice, maxPrice, sortBy, sortDirection, page, size));
     }
 
     //UPLOAD IMAGE

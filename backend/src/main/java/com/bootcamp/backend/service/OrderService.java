@@ -119,11 +119,11 @@ public class OrderService {
 
             Book book = cartItem.getBook();
 
-            if(item.getQuantity() > book.getQuantity()){
+            if(item.getQuantity() > book.getStock()){
                 throw new AppException(ErrorCode.OUT_OF_STOCK);
             }
 
-            BigDecimal subTotal = book.getPrice()
+            BigDecimal subTotal = book.getOriginalPrice()
                     .multiply(BigDecimal.valueOf(item.getQuantity()));
 
             totalAmount = totalAmount.add(subTotal);
@@ -155,12 +155,12 @@ public class OrderService {
             orderItem.setOrder(order);
             orderItem.setBook(book);
             orderItem.setQuantity(quantity);
-            orderItem.setPrice(book.getPrice());
+            orderItem.setPrice(book.getOriginalPrice());
 
             orderItemRepository.save(orderItem);
 
             // cập nhật tồn kho
-            book.setQuantity(book.getQuantity() - quantity);
+            book.setStock(book.getStock() - quantity);
 
             // cập nhật giỏ hàng
             if(quantity.equals(cartItem.getQuantity())){

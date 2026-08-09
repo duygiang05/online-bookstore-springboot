@@ -8,7 +8,6 @@ function AdminAuthorsPage() {
     // State quản lý Modal & Form thêm tác giả
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [authorName, setAuthorName] = useState("");
-    const [authorBio, setAuthorBio] = useState("");
     const [submitting, setSubmitting] = useState(false);
     const [errorMessage, setErrorMessage] = useState("");
 
@@ -17,7 +16,8 @@ function AdminAuthorsPage() {
         try {
             setLoading(true);
             const data = await apiRequest("/authors");
-            setAuthors(data);
+            const rawData = Array.isArray(data) ? data : (data?.result ?? []);
+            setAuthors(rawData);
         } catch (err) {
             console.error("Error fetching authors", err);
         } finally {
@@ -47,16 +47,16 @@ function AdminAuthorsPage() {
                 method: "POST",
                 body: JSON.stringify({
                     name: authorName.trim(),
-                    bio: authorBio.trim(),
                 }),
             });
 
+            const createdData = newAuthor?.result ?? newAuthor;
+
             // Cập nhật UI ngay lập tức
-            setAuthors((prev) => [...prev, newAuthor || { name: authorName.trim(), bio: authorBio.trim() }]);
+            setAuthors((prev) => [...prev, createdData || { name: authorName.trim() }]);
 
             // Reset form và đóng modal
             setAuthorName("");
-            setAuthorBio("");
             setIsModalOpen(false);
         } catch (err) {
             console.error("Error adding author", err);
@@ -72,7 +72,7 @@ function AdminAuthorsPage() {
 
     return (
         <>
-            {/* THANH TIÊU ĐỀ + NÚT THÊM TÁC GIẢ LÊN TRÊN (ĐỒNG BỘ VỚI CÁC TRANG ADMIN KHÁC) */}
+            {/* THANH TIÊU ĐỀ + NÚT THÊM TÁC GIẢ LÊN TRÊN */}
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
                 <h2 className="admin-page-title" style={{ margin: 0 }}>Quản lý tác giả</h2>
                 <button
@@ -81,7 +81,6 @@ function AdminAuthorsPage() {
                     onClick={() => {
                         setErrorMessage("");
                         setAuthorName("");
-                        setAuthorBio("");
                         setIsModalOpen(true);
                     }}
                 >
@@ -90,16 +89,17 @@ function AdminAuthorsPage() {
             </div>
 
             {/* DANH SÁCH TÁC GIẢ */}
-            {authors.length === 0 ? (
-                <div className="empty-state">Chưa có tác giả nào.</div>
-            ) : (
-                authors.map((author, index) => (
-                    <div key={author.id || author.name || index} className="admin-list-item">
-                        <p><strong>Tên:</strong> {author.name}</p>
-                        <p><strong>Tiểu sử:</strong> {author.bio || "—"}</p>
-                    </div>
-                ))
-            )}
+            <div style={{ marginBottom: 24 }}>
+                {authors.length === 0 ? (
+                    <div className="empty-state">Chưa có tác giả nào.</div>
+                ) : (
+                    authors.map((author, index) => (
+                        <span key={author.id || author.name || index} className="admin-category-tag">
+                            {author.name}
+                        </span>
+                    ))
+                )}
+            </div>
 
             {/* Modal Thêm tác giả */}
             {isModalOpen && (
@@ -110,30 +110,18 @@ function AdminAuthorsPage() {
                         </div>
 
                         <form onSubmit={handleAddAuthor}>
-                            <div className="modal-body" style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                                {errorMessage && <div className="error-message">{errorMessage}</div>}
+                            <div className="modal-body">
+                                {errorMessage && <div className="error-message" style={{ marginBottom: 12 }}>{errorMessage}</div>}
 
                                 <div className="form-group">
-                                    <label className="form-label">Tên tác giả *</label>
+                                    <label className="form-label">Tên tác giả</label>
                                     <input
                                         type="text"
                                         className="form-input"
-                                        placeholder="Nhập tên tác giả (ví dụ: Nguyễn Nhật Ánh...)"
+                                        placeholder="Nhập tên tác giả (ví dụ: Nguyễn Nhật Ánh, J.K. Rowling...)"
                                         value={authorName}
                                         onChange={(e) => setAuthorName(e.target.value)}
                                         autoFocus
-                                    />
-                                </div>
-
-                                <div className="form-group">
-                                    <label className="form-label">Tiểu sử</label>
-                                    <textarea
-                                        className="form-input"
-                                        rows="3"
-                                        placeholder="Nhập mô tả ngắn/tiểu sử tác giả (không bắt buộc)..."
-                                        value={authorBio}
-                                        onChange={(e) => setAuthorBio(e.target.value)}
-                                        style={{ resize: "vertical" }}
                                     />
                                 </div>
                             </div>

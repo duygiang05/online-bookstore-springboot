@@ -10,7 +10,6 @@ public class AuthorMapper {
     public AuthorResponse toResponse(Author author) {
         AuthorResponse response = new AuthorResponse();
 
-        response.setBio(author.getBio());
         response.setName(author.getName());
         response.setId(author.getId());
 
@@ -20,7 +19,6 @@ public class AuthorMapper {
     public Author toEntity(AuthorRequest request) {
         Author author = new Author();
 
-        author.setBio(request.getBio());
         author.setName(request.getName());
 
         return author;

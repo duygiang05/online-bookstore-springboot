@@ -5,6 +5,7 @@ import com.bootcamp.backend.dto.response.BookResponse;
 import com.bootcamp.backend.entity.Author;
 import com.bootcamp.backend.entity.Book;
 import com.bootcamp.backend.entity.Category;
+import com.bootcamp.backend.entity.Publisher;
 import com.bootcamp.backend.exception.AppException;
 import com.bootcamp.backend.exception.ErrorCode;
 import com.bootcamp.backend.mapper.BookMapper;
@@ -12,6 +13,7 @@ import com.bootcamp.backend.repository.AuthorRepository;
 import com.bootcamp.backend.repository.BookRepository;
 import com.bootcamp.backend.repository.CategoryRepository;
 
+import com.bootcamp.backend.repository.PublisherRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -23,6 +25,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.File;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.util.UUID;
 
 @RequiredArgsConstructor
@@ -33,6 +36,26 @@ public class BookService {
     private final CategoryRepository categoryRepository;
     private final AuthorRepository authorRepository;
     private final BookMapper mapper;
+    private final PublisherRepository publisherRepository;
+
+    private BookResponse getBookResponse(BookRequest request, Book book) {
+        Category category = categoryRepository.findById(request.getCategoryId())
+                .orElseThrow(() ->new AppException(ErrorCode.CATEGORY_NOT_FOUND));
+
+        Author author = authorRepository.findById(request.getAuthorId())
+                .orElseThrow(() -> new AppException(ErrorCode.AUTHOR_NOT_FOUND));
+
+        Publisher publisher = publisherRepository.findById(request.getPublisher_id())
+                        .orElseThrow(() -> new AppException(ErrorCode.PUBLISHER_NOT_FOUND));
+
+        book.setCategory(category);
+        book.setAuthor(author);
+        book.setPublisher(publisher);
+
+        bookRepository.save(book);
+
+        return mapper.toResponse(book);
+    }
 
     // CREATE
     public BookResponse create(BookRequest request){
@@ -53,8 +76,9 @@ public class BookService {
 
     // GET BY ID
     public BookResponse getById(Integer id){
-        Book book = bookRepository.findById(id).orElseThrow(() ->
-                new AppException(ErrorCode.BOOK_NOT_FOUND));
+        Book book = bookRepository.findById(id)
+                .orElseThrow(() -> new AppException(ErrorCode.BOOK_NOT_FOUND));
+
         return mapper.toResponse(book);
     }
 
@@ -65,29 +89,30 @@ public class BookService {
 
     // UPDATE
     public BookResponse update(Integer id, BookRequest request){
-        Book book = bookRepository.findById(id).orElseThrow(() ->
-                new AppException(ErrorCode.BOOK_NOT_FOUND));
+        Book book = bookRepository.findById(id)
+                .orElseThrow(() -> new AppException(ErrorCode.BOOK_NOT_FOUND));
+
+        //--BASIC INFO
         book.setTitle(request.getTitle());
-        book.setPrice(request.getPrice());
-        book.setQuantity(request.getQuantity());
         book.setDescription(request.getDescription());
+        book.setIsbn(request.getIsbn());
+
+        //--DETAIL INFO
+        book.setPublishYear(book.getPublishYear());
+        book.setPageCount(book.getPageCount());
+        book.setTranslator(book.getTranslator());
+        book.setLanguage(book.getLanguage());
+        book.setCoverType(book.getCoverType());
+        book.setWeight(book.getWeight());
+        book.setDimension(book.getDimension());
+
+        //--STOCK
+        book.setStock(book.getStock());
+
+        //--PRICE
+        book.setOriginalPrice(request.getOriginalPrice());
 
         return getBookResponse(request, book);
-    }
-
-    private BookResponse getBookResponse(BookRequest request, Book book) {
-        Category category = categoryRepository.findById(request.getCategoryId())
-                .orElseThrow(() ->new AppException(ErrorCode.CATEGORY_NOT_FOUND));
-
-        Author author = authorRepository.findById(request.getAuthorId())
-                .orElseThrow(() -> new AppException(ErrorCode.AUTHOR_NOT_FOUND));
-
-        book.setCategory(category);
-        book.setAuthor(author);
-
-        bookRepository.save(book);
-
-        return mapper.toResponse(book);
     }
 
     // SEARCH
@@ -95,8 +120,9 @@ public class BookService {
             String keyword,
             Integer authorId,
             Integer categoryId,
-            Double minPrice,
-            Double maxPrice,
+            Integer publisherId,
+            BigDecimal minPrice,
+            BigDecimal maxPrice,
             String sortBy,
             String sortDirection,
             int page,
@@ -117,7 +143,7 @@ public class BookService {
         String cleanKeyword = (keyword != null && !keyword.isBlank()) ? keyword.trim() : null;
 
         // 5. Gọi Repository
-        return bookRepository.searchBooks(cleanKeyword, authorId, categoryId, minPrice, maxPrice, pageable)
+        return bookRepository.searchBooks(cleanKeyword, authorId, categoryId, publisherId, minPrice, maxPrice, pageable)
                 .map(mapper::toResponse);
     }
 

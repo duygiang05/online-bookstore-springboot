@@ -78,7 +78,7 @@ public class CartService {
 
         Book book = cartItem.getBook();
 
-        if (quantity > book.getQuantity()) {
+        if (quantity > book.getStock()) {
             throw new AppException(ErrorCode.OUT_OF_STOCK);
         }
 
@@ -104,7 +104,7 @@ public class CartService {
         Book book = bookRepository.findById(request.getBookId())
                 .orElseThrow(()->new AppException(ErrorCode.BOOK_NOT_FOUND));
 
-        if(cartItem.getQuantity() > book.getQuantity()) {
+        if(cartItem.getQuantity() > book.getStock()) {
             throw new AppException(ErrorCode.OUT_OF_STOCK);
         }
 

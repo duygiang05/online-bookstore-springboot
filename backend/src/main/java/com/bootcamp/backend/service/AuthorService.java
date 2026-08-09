@@ -54,7 +54,6 @@ public class AuthorService {
         Author author = repository.findById(id)
                 .orElseThrow(()-> new AppException(ErrorCode.AUTHOR_NOT_FOUND));
 
-        author.setBio(request.getBio());
         author.setName(request.getName());
 
         repository.save(author);

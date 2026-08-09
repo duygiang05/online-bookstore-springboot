@@ -34,6 +34,12 @@ public enum ErrorCode {
     // ================= Author =================
     AUTHOR_NOT_FOUND(5001, HttpStatus.NOT_FOUND, "Author not found"),
 
+    // ================= Publisher =================
+    PUBLISHER_NOT_FOUND(10001, HttpStatus.NOT_FOUND, "Publisher not found"),
+
+    // ================= Promotion =================
+    PROMOTION_NOT_FOUND(11001, HttpStatus.NOT_FOUND, "Promotion not found"),
+
     // ================= Cart =================
     CART_NOT_FOUND(6001, HttpStatus.NOT_FOUND, "Cart not found"),
     CART_ITEM_NOT_FOUND(6002, HttpStatus.NOT_FOUND, "Cart item not found"),

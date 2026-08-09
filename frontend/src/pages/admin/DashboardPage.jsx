@@ -5,7 +5,7 @@ function DashboardPage() {
         <>
             <div className="admin-dashboard-welcome">
                 <h3>Chào mừng đến khu vực quản trị</h3>
-                <p>Quản lý sách, người dùng, thể loại và đơn hàng tại đây.</p>
+                <p>Quản lý sách, người dùng, thể loại, nhà xuất bản và đơn hàng tại đây.</p>
             </div>
 
             <div className="admin-card-grid">
@@ -16,6 +16,10 @@ function DashboardPage() {
                 <Link to="/admin/categories" className="admin-stat-card">
                     <h3>Thể loại</h3>
                     <p>Quản lý thể loại sách</p>
+                </Link>
+                <Link to="/admin/publishers" className="admin-stat-card">
+                    <h3>Nhà xuất bản</h3>
+                    <p>Quản lý nhà xuất bản</p>
                 </Link>
                 <Link to="/admin/users" className="admin-stat-card">
                     <h3>Người dùng</h3>

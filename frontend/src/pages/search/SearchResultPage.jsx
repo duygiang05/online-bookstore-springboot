@@ -11,6 +11,7 @@ function SearchResultPage() {
     const keyword = searchParams.get("keyword") || "";
     const authorId = searchParams.get("authorId") || "";
     const categoryId = searchParams.get("categoryId") || "";
+    const publisherId = searchParams.get("publisherId") || "";
     const minPrice = searchParams.get("minPrice") || "";
     const maxPrice = searchParams.get("maxPrice") || "";
     const sortBy = searchParams.get("sortBy") || "id";
@@ -30,6 +31,7 @@ function SearchResultPage() {
         keyword,
         authorId,
         categoryId,
+        publisherId,
         minPrice,
         maxPrice,
         sortBy,
@@ -39,6 +41,7 @@ function SearchResultPage() {
     const [books, setBooks] = useState({});
     const [categories, setCategories] = useState([]);
     const [authors, setAuthors] = useState([]);
+    const [publishers, setPublishers] = useState([]);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
@@ -46,26 +49,30 @@ function SearchResultPage() {
             keyword,
             authorId,
             categoryId,
+            publisherId,
             minPrice,
             maxPrice,
             sortBy,
             sortDirection,
         });
-    }, [keyword, authorId, categoryId, minPrice, maxPrice, sortBy, sortDirection]);
+    }, [keyword, authorId, categoryId, publisherId, minPrice, maxPrice, sortBy, sortDirection]);
 
-    // Fetch Danh mục & Tác giả
+    // Fetch Danh mục, Tác giả & Nhà xuất bản
     useEffect(() => {
         const fetchDropdowns = async () => {
             try {
-                const [catRes, authorRes] = await Promise.all([
+                const [catRes, authorRes, publisherRes] = await Promise.all([
                     apiRequest("/categories"),
                     apiRequest("/authors"),
+                    apiRequest("/publishers"),
                 ]);
                 const rawCat = Array.isArray(catRes) ? catRes : (catRes?.result ?? []);
                 const rawAuthor = Array.isArray(authorRes) ? authorRes : (authorRes?.result ?? []);
+                const rawPublisher = Array.isArray(publisherRes) ? publisherRes : (publisherRes?.result ?? []);
 
                 setCategories(rawCat.map(c => ({ id: c.id, name: c.name || "Không tên" })));
                 setAuthors(rawAuthor.map(a => ({ id: a.id, name: a.name || "Không tên" })));
+                setPublishers(rawPublisher.map(p => ({ id: p.id, name: p.name || "Không tên" })));
             } catch (err) {
                 console.error("Error fetching filter dropdowns:", err);
             }
@@ -83,6 +90,7 @@ function SearchResultPage() {
                 if (keyword) params.append("keyword", keyword);
                 if (authorId) params.append("authorId", authorId);
                 if (categoryId) params.append("categoryId", categoryId);
+                if (publisherId) params.append("publisherId", publisherId);
                 if (minPrice) params.append("minPrice", minPrice);
                 if (maxPrice) params.append("maxPrice", maxPrice);
                 if (sortBy) params.append("sortBy", sortBy);
@@ -100,7 +108,7 @@ function SearchResultPage() {
         };
 
         getBooks();
-    }, [keyword, authorId, categoryId, minPrice, maxPrice, sortBy, sortDirection, currentPage, size]);
+    }, [keyword, authorId, categoryId, publisherId, minPrice, maxPrice, sortBy, sortDirection, currentPage, size]);
 
     // Hàm cập nhật URL
     const updateUrlParams = (newFilterObj) => {
@@ -110,6 +118,7 @@ function SearchResultPage() {
         if (merged.keyword.trim()) params.keyword = merged.keyword.trim();
         if (merged.authorId) params.authorId = merged.authorId;
         if (merged.categoryId) params.categoryId = merged.categoryId;
+        if (merged.publisherId) params.publisherId = merged.publisherId;
         if (merged.minPrice !== "") params.minPrice = merged.minPrice;
         if (merged.maxPrice !== "") params.maxPrice = merged.maxPrice;
         if (merged.sortBy) params.sortBy = merged.sortBy;
@@ -141,17 +150,17 @@ function SearchResultPage() {
         let newSortBy = "id";
         let newSortDirection = "desc";
 
-        if (val === "price_asc") {
-            newSortBy = "price";
+        if (val === "originalPrice_asc") {
+            newSortBy = "originalPrice";
             newSortDirection = "asc";
-        } else if (val === "price_desc") {
-            newSortBy = "price";
+        } else if (val === "originalPrice_desc") {
+            newSortBy = "originalPrice";
             newSortDirection = "desc";
         } else if (val === "title_asc") {
             newSortBy = "title";
             newSortDirection = "asc";
-        } else if (val === "quantity_desc") {
-            newSortBy = "quantity";
+        } else if (val === "stock_desc") {
+            newSortBy = "stock";
             newSortDirection = "desc";
         }
 
@@ -164,6 +173,7 @@ function SearchResultPage() {
             keyword: "",
             authorId: "",
             categoryId: "",
+            publisherId: "",
             minPrice: "",
             maxPrice: "",
             sortBy: "id",
@@ -226,6 +236,26 @@ function SearchResultPage() {
                             <option value="">-- Tất cả tác giả --</option>
                             {authors.map(a => (
                                 <option key={a.id} value={a.id}>{a.name}</option>
+                            ))}
+                        </select>
+                    </div>
+
+                    {/* Lọc Nhà xuất bản */}
+                    <div style={{ marginBottom: 18 }}>
+                        <h4 style={{ margin: "0 0 8px 0", fontSize: "0.8rem", fontWeight: 600, textTransform: "uppercase" }}>Nhà xuất bản</h4>
+                        <select
+                            className="form-input"
+                            value={filterState.publisherId}
+                            onChange={(e) => {
+                                const val = e.target.value;
+                                setFilterState(prev => ({ ...prev, publisherId: val }));
+                                updateUrlParams({ publisherId: val });
+                            }}
+                            style={{ fontSize: "0.8rem", padding: "4px 8px" }}
+                        >
+                            <option value="">-- Tất cả NXB --</option>
+                            {publishers.map(p => (
+                                <option key={p.id} value={p.id}>{p.name}</option>
                             ))}
                         </select>
                     </div>

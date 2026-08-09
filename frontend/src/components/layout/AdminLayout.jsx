@@ -8,6 +8,7 @@ const NAV_ITEMS = [
     { path: "/admin/users", label: "Người dùng" },
     { path: "/admin/categories", label: "Thể loại" },
     { path: "/admin/authors", label: "Tác giả" },
+    { path: "/admin/publishers", label: "Nhà xuất bản" },
     { path: "/admin/orders", label: "Đơn hàng" },
     { path: "/admin/books", label: "Sách" },
 ];

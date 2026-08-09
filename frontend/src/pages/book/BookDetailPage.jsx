@@ -20,7 +20,7 @@ function BookDetailPage() {
     const navigate = useNavigate();
 
     // Kiểm tra tình trạng tồn kho của sách
-    const isOutOfStock = Number(book.quantity || 0) <= 0;
+    const isOutOfStock = Number(book.stock || 0) <= 0;
 
     useEffect(() => {
         const laydulieu = async () => {
@@ -142,24 +142,19 @@ function BookDetailPage() {
 
     return (
         <div className="page-container">
-            <div className="book-detail">
-                <div>
+            {/* CONTAINER 2 CỘT BAN ĐẦU */}
+            <div style={{ display: "flex", gap: "30px", alignItems: "flex-start" }}>
+
+                {/* CỘT BÊN TRÁI: ẢNH SÁCH + NÚT BẤM (DÍNH KHI SCROLL) */}
+                <div style={{ position: "sticky", top: "20px", width: "350px", flexShrink: 0 }}>
                     {book.imageUrl && (
                         <img
                             className="book-detail-image"
                             src={getFullImageUrl(book.imageUrl)}
                             alt={book.title}
+                            style={{ width: "100%", display: "block", marginBottom: 20 }}
                         />
                     )}
-                </div>
-                <div className="book-detail-info">
-                    <h1>{book.title}</h1>
-                    <div className="book-detail-meta">
-                        <p>Thể loại: {book.categoryName || "—"}</p>
-                        <p>Tác giả: {book.authorName || "—"}</p>
-                        <p>Còn lại: {book.quantity ?? 0} cuốn</p>
-                    </div>
-                    <p className="book-detail-price">{formatCurrency(book.price)}</p>
 
                     {/* THÔNG BÁO HẾT HÀNG MÀU ĐỎ NHỎ */}
                     {isOutOfStock && (
@@ -168,14 +163,15 @@ function BookDetailPage() {
                         </div>
                     )}
 
-                    {/* TĂNG GIẢM SỐ LƯỢNG */}
-                    <div className="qty-control" style={{ marginBottom: 20 }}>
+                    {/* TĂNG GIẢM SỐ LƯỢNG DƯỚI ẢNH */}
+                    <div className="qty-control" style={{ marginBottom: 15 }}>
                         <button type="button" disabled={soluong <= 1 || submitting || isOutOfStock} onClick={() => setSoluong(x => Math.max(1, x - 1))}>−</button>
                         <input type="number" value={soluong} onChange={setsl} min={1} disabled={submitting || isOutOfStock} />
                         <button type="button" disabled={submitting || isOutOfStock} onClick={() => setSoluong(x => x + 1)}>+</button>
                     </div>
 
-                    <div className="book-detail-actions">
+                    {/* CÁC NÚT BẤM DƯỚI ẢNH */}
+                    <div className="book-detail-actions" style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
                         <button
                             type="button"
                             className="btn btn-primary"
@@ -203,26 +199,75 @@ function BookDetailPage() {
                         </Link>
                     </div>
                 </div>
+
+                {/* CỘT BÊN PHẢI: THÔNG TIN CƠ BẢN -> THÔNG TIN CHI TIẾT -> MÔ TẢ */}
+                <div style={{ flex: 1, minWidth: 0 }}>
+
+                    {/* 1. THÔNG TIN CƠ BẢN CỦA SÁCH */}
+                    <div className="book-detail-info" style={{ marginBottom: 30 }}>
+                        <h1>{book.title}</h1>
+                        <div className="book-detail-meta">
+                            <p>Thể loại: {book.categoryName || "—"}</p>
+                            <p>Tác giả: {book.authorName || "—"}</p>
+                            <p>Còn lại: {book.stock ?? book.quantity ?? 0} cuốn</p>
+                            <p>Đã bán: {book.sold ?? 0} cuốn</p>
+                        </div>
+                        <p className="book-detail-price">{formatCurrency(book.originalPrice || book.price)}</p>
+                    </div>
+
+                    {/* 2. THÔNG TIN CHI TIẾT (BỔ SUNG CÁC TRƯỜNG MỚI) */}
+                    <section className="reviews-section" style={{ marginTop: 0, paddingBottom: 24, borderTop: "1px solid #e5e7eb", paddingTop: 20 }}>
+                        <h2 className="section-title">Thông tin chi tiết</h2>
+                        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.9rem" }}>
+                            <tbody>
+                            <DetailRow label="Thể loại" value={book.categoryName} />
+                            <DetailRow label="Tác giả" value={book.authorName} />
+                            <DetailRow label="Người dịch" value={book.translator} />
+                            <DetailRow label="Nhà xuất bản" value={book.publisherName} />
+                            <DetailRow label="Năm xuất bản" value={book.publishYear} />
+                            <DetailRow label="Ngôn ngữ" value={book.language} />
+                            <DetailRow label="Hình thức bìa" value={book.coverType} />
+                            <DetailRow label="Số trang" value={book.pageCount} />
+                            <DetailRow label="Trọng lượng (gr)" value={book.weight} />
+                            <DetailRow label="Kích thước bao bì" value={book.dimension} />
+                            <DetailRow label="Mã ISBN" value={book.isbn} />
+                            </tbody>
+                        </table>
+                    </section>
+
+                    {/* 3. MÔ TẢ SẢN PHẨM */}
+                    <section className="reviews-section" style={{ marginTop: 24, paddingTop: 24, borderTop: "1px solid #e5e7eb" }}>
+                        <h2 className="section-title">Mô tả sản phẩm</h2>
+                        <div
+                            style={{
+                                lineHeight: 1.7,
+                                color: "inherit",
+                                fontSize: "0.95rem",
+                                whiteSpace: "pre-line"
+                            }}
+                        >
+                            {bookDescription ? bookDescription : "Chưa có thông tin mô tả cho cuốn sách này."}
+                        </div>
+                    </section>
+
+                </div>
+
             </div>
 
-            {/* MÔ TẢ SẢN PHẨM */}
-            <section className="reviews-section" style={{ marginTop: 40, paddingTop: 24, borderTop: "1px solid #e5e7eb" }}>
-                <h2 className="section-title">Mô tả sản phẩm</h2>
-                <div
-                    style={{
-                        lineHeight: 1.7,
-                        color: "inherit",
-                        fontSize: "0.95rem",
-                        whiteSpace: "pre-line"
-                    }}
-                >
-                    {bookDescription ? bookDescription : "Chưa có thông tin mô tả cho cuốn sách này."}
-                </div>
-            </section>
-
-            {/* ĐÁNH GIÁ SÁCH */}
+            {/* ĐÁNH GIÁ SÁCH (GIỮ NGUYÊN) */}
             <Review id={book.id} />
         </div>
+    );
+}
+
+// Component phụ render các dòng thông tin chi tiết
+function DetailRow({ label, value }) {
+    if (value === null || value === undefined || value === "") return null;
+    return (
+        <tr style={{ borderBottom: "1px solid #f3f4f6" }}>
+            <td style={{ padding: "8px 0", color: "#6b7280", width: "30%", fontWeight: "normal" }}>{label}</td>
+            <td style={{ padding: "8px 0", color: "inherit", fontWeight: "normal" }}>{value}</td>
+        </tr>
     );
 }
 

@@ -37,9 +37,9 @@ function BookCard({ book, label, cart_quantity = 0, cartItemId, onQuantityChange
                 <p className="book-card-meta">
                     Thể loại: {book.categoryName === undefined ? (book.category?.name || "—") : book.categoryName}
                 </p>
-                <p className="book-card-price">{formatCurrency(book.price)}</p>
+                <p className="book-card-price">{formatCurrency(book.originalPrice)}</p>
                 {label !== "cart" && label !== "order" && (
-                    <p className="book-card-meta">Còn lại: {book.quantity}</p>
+                    <p className="book-card-meta">Còn lại: {book.stock}</p>
                 )}
                 {cart_quantity !== 0 && (
                     <div className="book-card-qty">
