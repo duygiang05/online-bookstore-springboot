@@ -23,6 +23,8 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.File;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 @RequiredArgsConstructor
@@ -35,6 +37,7 @@ public class BookService {
     private final BookMapper mapper;
     private final PublisherRepository publisherRepository;
 
+    //map author, category, publisher
     private BookResponse getBookResponse(BookRequest request, Book book) {
         Category category = categoryRepository.findById(request.getCategoryId())
                 .orElseThrow(() ->new AppException(ErrorCode.CATEGORY_NOT_FOUND));
@@ -49,9 +52,76 @@ public class BookService {
         book.setAuthor(author);
         book.setPublisher(publisher);
 
+        applyPromotionDetails(book, null);
         bookRepository.save(book);
 
         return mapper.toResponse(book);
+    }
+
+    //LOGIC KHUYEN MAI
+    public void applyPromotionDetails(Book book, BookResponse response) {
+        Promotion promo = book.getPromotion();
+        LocalDateTime now = LocalDateTime.now();
+
+        BigDecimal originalPrice = book.getOriginalPrice() != null ? book.getOriginalPrice() : BigDecimal.ZERO;
+        BigDecimal currentPrice = originalPrice;
+        int discountPercent = 0;
+
+        // Check điều kiện: Khuyến mãi tồn tại + đang active + trong thời hạn hiệu lực
+        if (promo != null
+                && Boolean.TRUE.equals(promo.getActive())
+                && !now.isBefore(promo.getStartDate())
+                && !now.isAfter(promo.getEndDate())) {
+
+            // GIẢM GIÁ THEO %
+            if (promo.getDiscountType() == DiscountType.PERCENT) {
+                discountPercent = promo.getDiscountValue().intValue();
+                BigDecimal discountAmount = originalPrice.multiply(promo.getDiscountValue())
+                        .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+                currentPrice = originalPrice.subtract(discountAmount);
+            }
+            // GIẢM GIÁ TRỰC TIẾP (SỐ TIỀN CỐ ĐỊNH)
+            else if (promo.getDiscountType() == DiscountType.FIXED_AMOUNT) {
+                currentPrice = originalPrice.subtract(promo.getDiscountValue());
+
+                // Check giá bị âm
+                if (currentPrice.compareTo(BigDecimal.ZERO) < 0) {
+                    currentPrice = BigDecimal.ZERO;
+                }
+                if (originalPrice.compareTo(BigDecimal.ZERO) > 0) {
+                    discountPercent = originalPrice.subtract(currentPrice)
+                            .multiply(BigDecimal.valueOf(100))
+                            .divide(originalPrice, 0, RoundingMode.HALF_UP)
+                            .intValue();
+                }
+            }
+
+            // Gán thông tin khuyến mãi vào response nếu response != null
+            if (response != null) {
+                response.setPromotionId(promo.getId());
+                response.setPromotionName(promo.getName());
+                response.setPromotionEndDate(promo.getEndDate());
+                response.setIsFlashSale(promo.getIsFlashSale());
+            }
+        }
+        // KHÔNG CÓ KHUYẾN MÃI HOẶC KHUYẾN MÃI HẾT HẠN
+        else {
+            if (response != null) {
+                response.setPromotionId(null);
+                response.setPromotionName(null);
+                response.setPromotionEndDate(null);
+                response.setIsFlashSale(false);
+            }
+        }
+
+        // 1. Luôn lưu currentPrice vào Entity Book để lưu CSDL
+        book.setCurrentPrice(currentPrice);
+
+        // 2. Nếu có truyền response thì gán dữ liệu giá & % giảm để trả về Frontend
+        if (response != null) {
+            response.setCurrentPrice(currentPrice);
+            response.setDiscountPercent(discountPercent);
+        }
     }
 
     // CREATE
@@ -68,7 +138,11 @@ public class BookService {
 
         Pageable pageable = PageRequest.of(page, size, sort);
 
-        return bookRepository.findAll(pageable).map(mapper::toResponse);
+        return bookRepository.findAll(pageable).map(book -> {
+            BookResponse response = mapper.toResponse(book);
+            applyPromotionDetails(book, response);
+            return response;
+        });
     }
 
     // GET BY ID
@@ -76,7 +150,9 @@ public class BookService {
         Book book = bookRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.BOOK_NOT_FOUND));
 
-        return mapper.toResponse(book);
+        BookResponse response = mapper.toResponse(book);
+        applyPromotionDetails(book, response);
+        return response;
     }
 
     // DELETE
@@ -143,7 +219,11 @@ public class BookService {
 
         // 5. Gọi Repository
         return bookRepository.searchBooks(cleanKeyword, authorId, categoryId, publisherId,status, minPrice, maxPrice, pageable)
-                .map(mapper::toResponse);
+                .map(book -> {
+                    BookResponse response = mapper.toResponse(book);
+                    applyPromotionDetails(book, response);
+                    return response;
+                });
     }
 
     //UPLOAD IMAGE

@@ -9,6 +9,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 @Getter
 @Setter
@@ -34,7 +35,13 @@ public class BookResponse {
 
     private Integer discountPercent;
 
+    private Integer promotionId;
+
     private String promotionName;
+
+    private Boolean isFlashSale;
+
+    private LocalDateTime promotionEndDate;
 
     // ===== Stock =====
 

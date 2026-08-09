@@ -38,8 +38,10 @@ public class Promotion {
     private LocalDateTime endDate;
 
     @Column(nullable = false)
-    @Builder.Default
     private Boolean active = true;
+
+    @Column(name = "is_flash_sale")
+    private Boolean isFlashSale = false;
 
     @CreationTimestamp
     private LocalDateTime createdAt;

@@ -22,8 +22,8 @@ public interface BookRepository extends JpaRepository<Book, Integer> {
             "(:categoryId IS NULL OR b.category.id = :categoryId) AND " +
             "(:publisherId IS NULL OR b.publisher.id = :publisherId) AND " +
             "(:status IS NULL OR b.status = :status) AND " +
-            "(:minPrice IS NULL OR b.originalPrice >= :minPrice) AND " +
-            "(:maxPrice IS NULL OR b.originalPrice <= :maxPrice)")
+            "(:minPrice IS NULL OR b.currentPrice >= :minPrice) AND " +
+            "(:maxPrice IS NULL OR b.currentPrice <= :maxPrice)")
     Page<Book> searchBooks(
             @Param("keyword") String keyword,
             @Param("authorId") Integer authorId,
