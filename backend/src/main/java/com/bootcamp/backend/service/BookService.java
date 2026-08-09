@@ -2,10 +2,7 @@ package com.bootcamp.backend.service;
 
 import com.bootcamp.backend.dto.request.BookRequest;
 import com.bootcamp.backend.dto.response.BookResponse;
-import com.bootcamp.backend.entity.Author;
-import com.bootcamp.backend.entity.Book;
-import com.bootcamp.backend.entity.Category;
-import com.bootcamp.backend.entity.Publisher;
+import com.bootcamp.backend.entity.*;
 import com.bootcamp.backend.exception.AppException;
 import com.bootcamp.backend.exception.ErrorCode;
 import com.bootcamp.backend.mapper.BookMapper;
@@ -45,7 +42,7 @@ public class BookService {
         Author author = authorRepository.findById(request.getAuthorId())
                 .orElseThrow(() -> new AppException(ErrorCode.AUTHOR_NOT_FOUND));
 
-        Publisher publisher = publisherRepository.findById(request.getPublisher_id())
+        Publisher publisher = publisherRepository.findById(request.getPublisherId())
                         .orElseThrow(() -> new AppException(ErrorCode.PUBLISHER_NOT_FOUND));
 
         book.setCategory(category);
@@ -98,16 +95,17 @@ public class BookService {
         book.setIsbn(request.getIsbn());
 
         //--DETAIL INFO
-        book.setPublishYear(book.getPublishYear());
-        book.setPageCount(book.getPageCount());
-        book.setTranslator(book.getTranslator());
-        book.setLanguage(book.getLanguage());
-        book.setCoverType(book.getCoverType());
-        book.setWeight(book.getWeight());
-        book.setDimension(book.getDimension());
+        book.setPublishYear(request.getPublishYear());
+        book.setPageCount(request.getPageCount());
+        book.setTranslator(request.getTranslator());
+        book.setLanguage(request.getLanguage());
+        book.setCoverType(request.getCoverType());
+        book.setWeight(request.getWeight());
+        book.setDimension(request.getDimension());
+        book.setStatus(request.getStatus());
 
         //--STOCK
-        book.setStock(book.getStock());
+        book.setStock(request.getStock());
 
         //--PRICE
         book.setOriginalPrice(request.getOriginalPrice());
@@ -121,6 +119,7 @@ public class BookService {
             Integer authorId,
             Integer categoryId,
             Integer publisherId,
+            BookStatus status,
             BigDecimal minPrice,
             BigDecimal maxPrice,
             String sortBy,
@@ -143,7 +142,7 @@ public class BookService {
         String cleanKeyword = (keyword != null && !keyword.isBlank()) ? keyword.trim() : null;
 
         // 5. Gọi Repository
-        return bookRepository.searchBooks(cleanKeyword, authorId, categoryId, publisherId, minPrice, maxPrice, pageable)
+        return bookRepository.searchBooks(cleanKeyword, authorId, categoryId, publisherId,status, minPrice, maxPrice, pageable)
                 .map(mapper::toResponse);
     }
 

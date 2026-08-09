@@ -92,7 +92,7 @@ function AdminOrdersPage() {
                             <option value="PENDING">Chờ xử lý (Pending)</option>
                             <option value="CONFIRMED">Đã xác nhận (Confirmed)</option>
                             <option value="SHIPPING">Đang giao hàng (Shipping)</option>
-                            <option value="DELIVERED">Đã giao thành công (Delivered)</option>
+                            <option value="COMPLETED">Hoàn thành (Completed)</option>
                             <option value="CANCELLED">Đã hủy (Cancelled)</option>
                         </select>
                     </div>

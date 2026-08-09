@@ -7,10 +7,26 @@ const BACKEND_BASE_URL = "http://localhost:8080";
 const INITIAL_FORM_DATA = {
     id: null,
     title: "",
-    price: "",
-    quantity: "",
+    isbn: "",
+    originalPrice: "",
+    currentPrice: "",       // Tĩnh (Read-only)
+    discountPercent: "",   // Tĩnh (Read-only)
+    promotionName: "",     // Tĩnh (Read-only)
+    stock: "",
+    sold: 0,
+    publishYear: "",
+    pageCount: "",
+    translator: "-",       // Mặc định Tiếng Việt -> dấu "-"
+    language: "VIETNAMESE",
+    coverType: "PAPERBACK",
+    weight: "",
+    dimensionWidth: "",    // Chiều rộng (cm)
+    dimensionLength: "",   // Chiều dài (cm)
+    bestSeller: false,
+    status: "ACTIVE",
     authorId: "",
     categoryId: "",
+    publisherId: "",
     imageUrl: "",
     description: "",
 };
@@ -29,11 +45,13 @@ function AdminBooksPage() {
     // Filter & Sort States
     const [selectedAuthor, setSelectedAuthor] = useState("");
     const [selectedCategory, setSelectedCategory] = useState("");
-    // Mặc định: ID Thấp -> Cao (sortBy=id, direction=asc)
+    const [selectedPublisher, setSelectedPublisher] = useState("");
+    const [selectedStatus, setSelectedStatus] = useState("");
     const [sortOption, setSortOption] = useState("id_asc");
 
     const [categories, setCategories] = useState([]);
     const [authors, setAuthors] = useState([]);
+    const [publishers, setPublishers] = useState([]);
 
     const [isFormModalOpen, setIsFormModalOpen] = useState(false);
     const [isEditMode, setIsEditMode] = useState(false);
@@ -42,67 +60,58 @@ function AdminBooksPage() {
     const [selectedImageFile, setSelectedImageFile] = useState(null);
     const [imagePreview, setImagePreview] = useState("");
 
-    const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
-    const [deletingBook, setDeletingBook] = useState(null);
-
     const [submitting, setSubmitting] = useState(false);
     const [formError, setFormError] = useState("");
     const [toast, setToast] = useState({ type: "", text: "" });
 
     // ==========================================
-    // 2. FETCH DỮ LIỆU TỪ BACKEND (SERVER-SIDE SEARCH & FILTER)
+    // 2. FETCH DỮ LIỆU TỪ BACKEND
     // ==========================================
     const getBooks = async () => {
         try {
             setLoading(true);
 
-            // Bốc tách tham số sắp xếp
             let sortBy = "id";
             let sortDirection = "asc";
 
             switch (sortOption) {
                 case "price_desc":
-                    sortBy = "price";
+                    sortBy = "originalPrice";
                     sortDirection = "desc";
                     break;
                 case "price_asc":
-                    sortBy = "price";
+                    sortBy = "originalPrice";
                     sortDirection = "asc";
                     break;
                 case "qty_desc":
-                    sortBy = "quantity";
+                    sortBy = "stock";
                     sortDirection = "desc";
                     break;
                 case "qty_asc":
-                    sortBy = "quantity";
+                    sortBy = "stock";
                     sortDirection = "asc";
                     break;
                 case "id_desc":
                     sortBy = "id";
                     sortDirection = "desc";
                     break;
-                default: // id_asc
+                default:
                     sortBy = "id";
                     sortDirection = "asc";
                     break;
             }
 
-            // Xây dựng Query Parameters gửi lên Endpoint /books/search của Backend
             const params = new URLSearchParams();
             params.append("page", page);
             params.append("size", 10);
             params.append("sortBy", sortBy);
             params.append("sortDirection", sortDirection);
 
-            if (activeKeyword.trim()) {
-                params.append("keyword", activeKeyword.trim());
-            }
-            if (selectedAuthor) {
-                params.append("authorId", selectedAuthor);
-            }
-            if (selectedCategory) {
-                params.append("categoryId", selectedCategory);
-            }
+            if (activeKeyword.trim()) params.append("keyword", activeKeyword.trim());
+            if (selectedAuthor) params.append("authorId", selectedAuthor);
+            if (selectedCategory) params.append("categoryId", selectedCategory);
+            if (selectedPublisher) params.append("publisherId", selectedPublisher);
+            if (selectedStatus) params.append("status", selectedStatus);
 
             const res = await apiRequest(`/books/search?${params.toString()}`);
             setBooks(res?.result ?? res ?? {});
@@ -117,35 +126,27 @@ function AdminBooksPage() {
 
     const fetchDropdownData = async () => {
         try {
-            const [catRes, authorRes] = await Promise.all([
+            const [catRes, authorRes, publisherRes] = await Promise.all([
                 apiRequest("/categories"),
                 apiRequest("/authors"),
+                apiRequest("/publishers"),
             ]);
 
             const rawCat = Array.isArray(catRes) ? catRes : (catRes?.result ?? []);
             const rawAuthor = Array.isArray(authorRes) ? authorRes : (authorRes?.result ?? []);
+            const rawPublisher = Array.isArray(publisherRes) ? publisherRes : (publisherRes?.result ?? []);
 
-            const normalizedAuthors = rawAuthor.map((item) => ({
-                id: item.id,
-                name: item.name || "Không tên",
-            }));
-
-            const normalizedCategories = rawCat.map((item) => ({
-                id: item.id,
-                name: item.name || "Không tên",
-            }));
-
-            setCategories(normalizedCategories);
-            setAuthors(normalizedAuthors);
+            setCategories(rawCat.map((item) => ({ id: item.id, name: item.name || "Không tên" })));
+            setAuthors(rawAuthor.map((item) => ({ id: item.id, name: item.name || "Không tên" })));
+            setPublishers(rawPublisher.map((item) => ({ id: item.id, name: item.name || "Không tên" })));
         } catch (err) {
-            console.error("Error fetching categories or authors:", err);
+            console.error("Error fetching categories, authors or publishers:", err);
         }
     };
 
-    // Tự động gọi API khi thay đổi Trang, Từ khóa, Tác giả, Thể loại hoặc Sắp xếp
     useEffect(() => {
         getBooks();
-    }, [page, activeKeyword, selectedAuthor, selectedCategory, sortOption]);
+    }, [page, activeKeyword, selectedAuthor, selectedCategory, selectedPublisher, selectedStatus, sortOption]);
 
     useEffect(() => {
         fetchDropdownData();
@@ -192,6 +193,25 @@ function AdminBooksPage() {
         });
     };
 
+    // LOGIC ĐỔI NGÔN NGỮ -> TỰ ĐỘNG KHÓA / MỞ KHÓA VÀ GÁN ĐẤU "-" CHO NGƯỜI DỊCH
+    const handleLanguageChange = (newLanguage) => {
+        setFormData((prev) => {
+            if (newLanguage === "VIETNAMESE") {
+                return {
+                    ...prev,
+                    language: newLanguage,
+                    translator: "-",
+                };
+            } else {
+                return {
+                    ...prev,
+                    language: newLanguage,
+                    translator: prev.translator === "-" ? "" : prev.translator,
+                };
+            }
+        });
+    };
+
     const handleOpenAddModal = () => {
         setIsEditMode(false);
         resetForm();
@@ -206,20 +226,49 @@ function AdminBooksPage() {
             setSubmitting(true);
             setIsFormModalOpen(true);
 
-            if (authors.length === 0 || categories.length === 0) {
+            if (authors.length === 0 || categories.length === 0 || publishers.length === 0) {
                 await fetchDropdownData();
             }
 
             const res = await apiRequest(`/books/${book.id}`);
             const fullBook = res?.result ?? res;
 
+            let width = "";
+            let length = "";
+            if (fullBook.dimension) {
+                const matches = fullBook.dimension.match(/([\d.]+)\s*x\s*([\d.]+)/i);
+                if (matches) {
+                    width = matches[1];
+                    length = matches[2];
+                }
+            }
+
+            const currentLang = fullBook.language || "VIETNAMESE";
+            const currentTranslator = currentLang === "VIETNAMESE" ? "-" : (fullBook.translator || "");
+
             setFormData({
                 id: fullBook.id,
                 title: fullBook.title || "",
-                price: fullBook.price ?? 0,
-                quantity: fullBook.quantity ?? 0,
+                isbn: fullBook.isbn || "",
+                originalPrice: fullBook.originalPrice ?? 0,
+                currentPrice: fullBook.currentPrice ?? fullBook.originalPrice ?? 0,
+                discountPercent: fullBook.discountPercent ?? 0,
+                promotionName: fullBook.promotionName || "Chưa áp dụng",
+                stock: fullBook.stock ?? 0,
+                sold: fullBook.sold ?? 0,
+                publishYear: fullBook.publishYear || "",
+                pageCount: fullBook.pageCount || "",
+                translator: currentTranslator,
+                language: currentLang,
+                coverType: fullBook.coverType || "PAPERBACK",
+                weight: fullBook.weight || "",
+                dimensionWidth: width,
+                dimensionLength: length,
+                bestSeller: fullBook.bestSeller ?? false,
+                status: fullBook.status || "ACTIVE",
                 authorId: fullBook.authorId != null ? String(fullBook.authorId) : "",
                 categoryId: fullBook.categoryId != null ? String(fullBook.categoryId) : "",
+                publisherId: fullBook.publisherId != null ? String(fullBook.publisherId) : "",
                 imageUrl: fullBook.imageUrl || "",
                 description: fullBook.description || "",
             });
@@ -237,8 +286,8 @@ function AdminBooksPage() {
     const handleFormSubmit = async (e) => {
         e.preventDefault();
 
-        if (!formData.categoryId || !formData.authorId) {
-            setFormError("Vui lòng chọn Tác giả và Thể loại!");
+        if (!formData.categoryId || !formData.authorId || !formData.publisherId) {
+            setFormError("Vui lòng chọn đầy đủ Tác giả, Thể loại và Nhà xuất bản!");
             return;
         }
 
@@ -246,12 +295,30 @@ function AdminBooksPage() {
             setSubmitting(true);
             setFormError("");
 
+            let formattedDimension = null;
+            if (formData.dimensionWidth && formData.dimensionLength) {
+                formattedDimension = `${formData.dimensionWidth} x ${formData.dimensionLength} cm`;
+            }
+
+            const finalTranslator = formData.language === "VIETNAMESE" ? "-" : formData.translator.trim();
+
             const payload = {
                 title: formData.title.trim(),
-                price: Number(formData.price),
-                quantity: Number(formData.quantity),
+                isbn: formData.isbn ? formData.isbn.trim() : "",
+                originalPrice: Number(formData.originalPrice),
+                stock: Number(formData.stock),
+                publishYear: Number(formData.publishYear),
+                pageCount: Number(formData.pageCount),
+                translator: finalTranslator,
+                language: formData.language || "VIETNAMESE",
+                coverType: formData.coverType || "PAPERBACK",
+                weight: Number(formData.weight),
+                dimension: formattedDimension,
+                bestSeller: Boolean(formData.bestSeller),
+                status: formData.status || "ACTIVE",
                 authorId: Number(formData.authorId),
                 categoryId: Number(formData.categoryId),
+                publisherId: Number(formData.publisherId),
                 description: formData.description ? formData.description.trim() : "",
             };
 
@@ -288,21 +355,21 @@ function AdminBooksPage() {
         }
     };
 
-    const handleConfirmDelete = async () => {
-        if (!deletingBook) return;
-        try {
-            setSubmitting(true);
-            await apiRequest(`/books/${deletingBook.id}`, { method: "DELETE" });
-            showToast("success", `Đã xóa cuốn sách "${deletingBook.title}"!`);
-            setIsDeleteModalOpen(false);
-            setDeletingBook(null);
-            getBooks();
-        } catch (err) {
-            console.error("Error deleting book:", err);
-            showToast("error", err.message || "Xóa sách thất bại!");
-        } finally {
-            setSubmitting(false);
-        }
+    // Render Tag trạng thái
+    const renderStatusTag = (status) => {
+        const statusMap = {
+            ACTIVE: { label: "Đang bán", className: "status--active" },
+            OUT_OF_STOCK: { label: "Hết hàng", className: "status--out-of-stock" },
+            HIDDEN: { label: "Đã ẩn", className: "status--hidden" }
+        };
+
+        const currentStatus = statusMap[status] || { label: status || "—", className: "status--hidden" };
+
+        return (
+            <span className={`book-status ${currentStatus.className}`}>
+                {currentStatus.label}
+            </span>
+        );
     };
 
     if (loading && !books.content) return <div className="loading-state">Đang tải danh sách sách...</div>;
@@ -320,17 +387,17 @@ function AdminBooksPage() {
                 </button>
             </div>
 
-            {/* THANH BỘ LỌC TỰ ĐỘNG TRIGGER API SERVER */}
+            {/* THANH BỘ LỌC */}
             <div style={{ display: "flex", gap: 12, marginBottom: 20, flexWrap: "wrap", alignItems: "center" }}>
                 {/* Ô TÌM KIẾM */}
                 <form
                     onSubmit={(e) => { e.preventDefault(); setPage(0); setActiveKeyword(searchKeyword); }}
-                    style={{ display: "flex", gap: 8, flex: 1, minWidth: 240 }}
+                    style={{ display: "flex", gap: 8, flex: 1, minWidth: 220 }}
                 >
                     <input
                         type="text"
                         className="form-input"
-                        placeholder="Tìm kiếm theo tên sách..."
+                        placeholder="Tìm kiếm theo tên hoặc tác giả..."
                         value={searchKeyword}
                         onChange={(e) => setSearchKeyword(e.target.value)}
                         style={{ flex: 1 }}
@@ -343,7 +410,7 @@ function AdminBooksPage() {
                     )}
                 </form>
 
-                {/* 1. DROPDOWN TÁC GIẢ */}
+                {/* DROPDOWNS LỌC */}
                 <select
                     className="form-input"
                     value={selectedAuthor}
@@ -352,13 +419,10 @@ function AdminBooksPage() {
                 >
                     <option value="">-- Tất cả tác giả --</option>
                     {authors.map((a) => (
-                        <option key={a.id} value={String(a.id)}>
-                            {a.name}
-                        </option>
+                        <option key={a.id} value={String(a.id)}>{a.name}</option>
                     ))}
                 </select>
 
-                {/* 2. DROPDOWN THỂ LOẠI */}
                 <select
                     className="form-input"
                     value={selectedCategory}
@@ -367,13 +431,34 @@ function AdminBooksPage() {
                 >
                     <option value="">-- Tất cả thể loại --</option>
                     {categories.map((c) => (
-                        <option key={c.id} value={String(c.id)}>
-                            {c.name}
-                        </option>
+                        <option key={c.id} value={String(c.id)}>{c.name}</option>
                     ))}
                 </select>
 
-                {/* 3. DROPDOWN SẮP XẾP */}
+                <select
+                    className="form-input"
+                    value={selectedPublisher}
+                    onChange={(e) => { setSelectedPublisher(e.target.value); setPage(0); }}
+                    style={{ width: "auto", fontSize: "0.875rem", padding: "6px 12px", cursor: "pointer" }}
+                >
+                    <option value="">-- Tất cả NXB --</option>
+                    {publishers.map((p) => (
+                        <option key={p.id} value={String(p.id)}>{p.name}</option>
+                    ))}
+                </select>
+
+                <select
+                    className="form-input"
+                    value={selectedStatus}
+                    onChange={(e) => { setSelectedStatus(e.target.value); setPage(0); }}
+                    style={{ width: "auto", fontSize: "0.875rem", padding: "6px 12px", cursor: "pointer" }}
+                >
+                    <option value="">-- Tất cả trạng thái --</option>
+                    <option value="ACTIVE">Đang bán</option>
+                    <option value="OUT_OF_STOCK">Hết hàng</option>
+                    <option value="HIDDEN">Đã ẩn</option>
+                </select>
+
                 <select
                     className="form-input"
                     value={sortOption}
@@ -392,64 +477,65 @@ function AdminBooksPage() {
             {/* Notification Toast */}
             {toast.text && <div className={`toast toast--${toast.type}`} style={{ marginBottom: 16 }}>{toast.text}</div>}
 
-            {/* Danh sách sách từ Server */}
+            {/* DANH SÁCH BẢNG SÁCH */}
             {bookList.length === 0 ? (
                 <div className="empty-state">
                     Không tìm thấy cuốn sách nào phù hợp với bộ lọc.
                 </div>
             ) : (
-                <>
-                    <table className="data-table">
-                        <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>Tên sách</th>
-                            <th>Tác giả</th>
-                            <th>Thể loại</th>
-                            <th>Giá</th>
-                            <th>Tồn kho</th>
-                            <th style={{ textAlign: "right" }}>Thao tác</th>
+                <table className="data-table">
+                    <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Tên sách</th>
+                        <th>Tác giả</th>
+                        <th>Thể loại</th>
+                        <th>Nhà xuất bản</th>
+                        <th>Giá gốc</th>
+                        <th>Tồn kho</th>
+                        <th>Trạng thái</th>
+                        <th style={{ textAlign: "right" }}>Thao tác</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {bookList.map((book) => (
+                        <tr key={book.id}>
+                            <td>#{book.id}</td>
+                            <td className="book-card-title">{book.title}</td>
+                            <td>{book.authorName || "—"}</td>
+                            <td>{book.categoryName || "—"}</td>
+                            <td>{book.publisherName || "—"}</td>
+                            <td>{formatCurrency(book.originalPrice)}</td>
+                            <td>{book.stock}</td>
+                            <td>{renderStatusTag(book.status)}</td>
+                            <td style={{ textAlign: "right" }}>
+                                <button type="button" className="btn btn-outline btn-sm" onClick={() => handleOpenEditModal(book)}>
+                                    Sửa
+                                </button>
+                            </td>
                         </tr>
-                        </thead>
-                        <tbody>
-                        {bookList.map((book) => (
-                            <tr key={book.id}>
-                                <td>#{book.id}</td>
-                                <td className="book-card-title">{book.title}</td>
-                                <td>{book.authorName || "—"}</td>
-                                <td>{book.categoryName || "—"}</td>
-                                <td>{formatCurrency(book.price)}</td>
-                                <td>{book.quantity}</td>
-                                <td style={{ textAlign: "right" }}>
-                                    <div style={{ display: "inline-flex", gap: 8 }}>
-                                        <button type="button" className="btn btn-outline btn-sm" onClick={() => handleOpenEditModal(book)}>Sửa</button>
-                                        <button type="button" className="btn btn-danger btn-sm" onClick={() => { setDeletingBook(book); setIsDeleteModalOpen(true); }}>Xóa</button>
-                                    </div>
-                                </td>
-                            </tr>
-                        ))}
-                        </tbody>
-                    </table>
-
-                    {/* Phân trang */}
-                    <div className="pagination">
-                        <button type="button" className="btn btn-outline btn-sm" disabled={page === 0} onClick={() => setPage(page - 1)}>Trang trước</button>
-                        <span>{(books.number || 0) + 1} / {books.totalPages || 1}</span>
-                        <button type="button" className="btn btn-outline btn-sm" disabled={page >= (books.totalPages || 1) - 1} onClick={() => setPage(page + 1)}>Trang sau</button>
-                    </div>
-                </>
+                    ))}
+                    </tbody>
+                </table>
             )}
 
-            {/* FORM MODAL (THÊM / SỬA) */}
+            {/* PHÂN TRANG */}
+            <div className="pagination" style={{ marginTop: 20 }}>
+                <button type="button" className="btn btn-outline btn-sm" disabled={page === 0} onClick={() => setPage(page - 1)}>Trang trước</button>
+                <span>{(books.number || 0) + 1} / {books.totalPages || 1}</span>
+                <button type="button" className="btn btn-outline btn-sm" disabled={page >= (books.totalPages || 1) - 1} onClick={() => setPage(page + 1)}>Trang sau</button>
+            </div>
+
+            {/* FORM MODAL - TẤT CẢ CÁC TRƯỜNG ĐỀU BẮT BUỘC (REQUIRED) */}
             {isFormModalOpen && (
                 <div className="modal-overlay" onClick={() => setIsFormModalOpen(false)}>
                     <div
                         className="modal-box"
                         onClick={(e) => e.stopPropagation()}
                         style={{
-                            width: "90%",
-                            maxWidth: "780px",
-                            maxHeight: "85vh",
+                            width: "92%",
+                            maxWidth: "860px",
+                            maxHeight: "88vh",
                             display: "flex",
                             flexDirection: "column",
                             padding: 0,
@@ -466,25 +552,41 @@ function AdminBooksPage() {
                                 style={{
                                     padding: "20px 24px",
                                     overflowY: "auto",
-                                    maxHeight: "calc(85vh - 130px)",
+                                    maxHeight: "calc(88vh - 130px)",
                                 }}
                             >
                                 {formError && <div className="error-message" style={{ marginBottom: 16 }}>{formError}</div>}
 
-                                <div className="form-group" style={{ marginBottom: 16 }}>
-                                    <label className="form-label">Tên sách *</label>
-                                    <input
-                                        type="text"
-                                        className="form-input"
-                                        placeholder="Nhập tên sách..."
-                                        value={formData.title}
-                                        onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                                        required
-                                        autoFocus
-                                    />
+                                {/* HÀNG 1: TÊN SÁCH & ISBN */}
+                                <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 16, marginBottom: 16 }}>
+                                    <div className="form-group">
+                                        <label className="form-label">Tên sách *</label>
+                                        <input
+                                            type="text"
+                                            className="form-input"
+                                            placeholder="Nhập tên sách..."
+                                            value={formData.title}
+                                            onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                                            required
+                                            autoFocus
+                                        />
+                                    </div>
+
+                                    <div className="form-group">
+                                        <label className="form-label">Mã ISBN *</label>
+                                        <input
+                                            type="text"
+                                            className="form-input"
+                                            placeholder="Mã ISBN (ví dụ: 978...)"
+                                            value={formData.isbn}
+                                            onChange={(e) => setFormData({ ...formData, isbn: e.target.value })}
+                                            required
+                                        />
+                                    </div>
                                 </div>
 
-                                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 16 }}>
+                                {/* HÀNG 2: TÁC GIẢ, THỂ LOẠI, NXB */}
+                                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 16, marginBottom: 16 }}>
                                     <div className="form-group">
                                         <label className="form-label">Tác giả *</label>
                                         <select
@@ -495,9 +597,7 @@ function AdminBooksPage() {
                                         >
                                             <option value="">-- Chọn tác giả --</option>
                                             {authors.map((a) => (
-                                                <option key={a.id} value={String(a.id)}>
-                                                    {a.name}
-                                                </option>
+                                                <option key={a.id} value={String(a.id)}>{a.name}</option>
                                             ))}
                                         </select>
                                     </div>
@@ -512,24 +612,38 @@ function AdminBooksPage() {
                                         >
                                             <option value="">-- Chọn thể loại --</option>
                                             {categories.map((c) => (
-                                                <option key={c.id} value={String(c.id)}>
-                                                    {c.name}
-                                                </option>
+                                                <option key={c.id} value={String(c.id)}>{c.name}</option>
+                                            ))}
+                                        </select>
+                                    </div>
+
+                                    <div className="form-group">
+                                        <label className="form-label">Nhà xuất bản *</label>
+                                        <select
+                                            className="form-input"
+                                            value={formData.publisherId}
+                                            onChange={(e) => setFormData({ ...formData, publisherId: e.target.value })}
+                                            required
+                                        >
+                                            <option value="">-- Chọn NXB --</option>
+                                            {publishers.map((p) => (
+                                                <option key={p.id} value={String(p.id)}>{p.name}</option>
                                             ))}
                                         </select>
                                     </div>
                                 </div>
 
-                                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 16 }}>
+                                {/* HÀNG 3: GIÁ GỐC, TỒN KHO, TRẠNG THÁI */}
+                                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 16, marginBottom: 16 }}>
                                     <div className="form-group">
-                                        <label className="form-label">Giá bán (VNĐ) *</label>
+                                        <label className="form-label">Giá gốc (VNĐ) *</label>
                                         <input
                                             type="number"
                                             className="form-input"
                                             min="0"
                                             placeholder="0"
-                                            value={formData.price}
-                                            onChange={(e) => setFormData({ ...formData, price: e.target.value })}
+                                            value={formData.originalPrice}
+                                            onChange={(e) => setFormData({ ...formData, originalPrice: e.target.value })}
                                             required
                                         />
                                     </div>
@@ -541,13 +655,204 @@ function AdminBooksPage() {
                                             className="form-input"
                                             min="0"
                                             placeholder="0"
-                                            value={formData.quantity}
-                                            onChange={(e) => setFormData({ ...formData, quantity: e.target.value })}
+                                            value={formData.stock}
+                                            onChange={(e) => setFormData({ ...formData, stock: e.target.value })}
                                             required
+                                        />
+                                    </div>
+
+                                    <div className="form-group">
+                                        <label className="form-label">Trạng thái *</label>
+                                        <select
+                                            className="form-input"
+                                            value={formData.status}
+                                            onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+                                            required
+                                        >
+                                            <option value="ACTIVE">Đang bán</option>
+                                            <option value="OUT_OF_STOCK">Hết hàng</option>
+                                            <option value="HIDDEN">Ẩn sản phẩm</option>
+                                        </select>
+                                    </div>
+                                </div>
+
+                                {/* HÀNG Khuyến Mãi (TĨNH, CHÌM, READ-ONLY) */}
+                                <div style={{ background: "#f8fafc", padding: "12px 14px", borderRadius: 6, border: "1px dashed #cbd5e1", marginBottom: 16, opacity: 0.75 }}>
+                                    <div style={{ fontSize: "0.75rem", fontWeight: 600, color: "#64748b", marginBottom: 8, textTransform: "uppercase" }}>
+                                        Thông tin giá bán & khuyến mãi (Cập nhật sau)
+                                    </div>
+                                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 16 }}>
+                                        <div className="form-group">
+                                            <label className="form-label" style={{ fontSize: "0.75rem", color: "#64748b" }}>Giá hiện tại (VNĐ)</label>
+                                            <input
+                                                type="number"
+                                                className="form-input"
+                                                value={formData.currentPrice}
+                                                disabled
+                                                style={{ background: "#f1f5f9", cursor: "not-allowed" }}
+                                            />
+                                        </div>
+
+                                        <div className="form-group">
+                                            <label className="form-label" style={{ fontSize: "0.75rem", color: "#64748b" }}>Giảm giá (%)</label>
+                                            <input
+                                                type="number"
+                                                className="form-input"
+                                                value={formData.discountPercent}
+                                                disabled
+                                                style={{ background: "#f1f5f9", cursor: "not-allowed" }}
+                                            />
+                                        </div>
+
+                                        <div className="form-group">
+                                            <label className="form-label" style={{ fontSize: "0.75rem", color: "#64748b" }}>Tên chương trình KM</label>
+                                            <input
+                                                type="text"
+                                                className="form-input"
+                                                value={formData.promotionName}
+                                                disabled
+                                                style={{ background: "#f1f5f9", cursor: "not-allowed" }}
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* HÀNG THÔNG TIN XUẤT BẢN & NGÔN NGỮ (KÈM LOGIC TỰ ĐỘNG NGƯỜI DỊCH) */}
+                                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 16, marginBottom: 16 }}>
+                                    <div className="form-group">
+                                        <label className="form-label">Năm xuất bản *</label>
+                                        <input
+                                            type="number"
+                                            className="form-input"
+                                            placeholder="Năm (ví dụ: 2024)"
+                                            value={formData.publishYear}
+                                            onChange={(e) => setFormData({ ...formData, publishYear: e.target.value })}
+                                            required
+                                        />
+                                    </div>
+
+                                    <div className="form-group">
+                                        <label className="form-label">Số trang *</label>
+                                        <input
+                                            type="number"
+                                            className="form-input"
+                                            placeholder="Số trang..."
+                                            value={formData.pageCount}
+                                            onChange={(e) => setFormData({ ...formData, pageCount: e.target.value })}
+                                            required
+                                        />
+                                    </div>
+
+                                    <div className="form-group">
+                                        <label className="form-label">Ngôn ngữ *</label>
+                                        <select
+                                            className="form-input"
+                                            value={formData.language}
+                                            onChange={(e) => handleLanguageChange(e.target.value)}
+                                            required
+                                        >
+                                            <option value="VIETNAMESE">Tiếng Việt</option>
+                                            <option value="ENGLISH">Tiếng Anh</option>
+                                            <option value="JAPANESE">Tiếng Nhật</option>
+                                            <option value="CHINESE">Tiếng Trung</option>
+                                            <option value="KOREAN">Tiếng Hàn</option>
+                                            <option value="OTHER">Khác</option>
+                                        </select>
+                                    </div>
+
+                                    {/* Ô NGƯỜI DỊCH (TỰ ĐỘNG CHUYỂN DẤU "-" VÀ KHÓA NẾU LÀ TIẾNG VIỆT) */}
+                                    <div className="form-group">
+                                        <label className="form-label">
+                                            Người dịch {formData.language === "VIETNAMESE" ? "" : "*"}
+                                        </label>
+                                        <input
+                                            type="text"
+                                            className="form-input"
+                                            placeholder={formData.language === "VIETNAMESE" ? "-" : "Tên dịch giả..."}
+                                            value={formData.translator}
+                                            onChange={(e) => setFormData({ ...formData, translator: e.target.value })}
+                                            disabled={formData.language === "VIETNAMESE"}
+                                            required={formData.language !== "VIETNAMESE"}
+                                            style={{
+                                                background: formData.language === "VIETNAMESE" ? "#f1f5f9" : "#fff",
+                                                cursor: formData.language === "VIETNAMESE" ? "not-allowed" : "text",
+                                                opacity: formData.language === "VIETNAMESE" ? 0.65 : 1,
+                                                fontWeight: formData.language === "VIETNAMESE" ? "bold" : "normal",
+                                                textAlign: formData.language === "VIETNAMESE" ? "center" : "left"
+                                            }}
                                         />
                                     </div>
                                 </div>
 
+                                {/* HÀNG THÔNG TIN KÍCH THƯỚC, KHỐI LƯỢNG & BÌA */}
+                                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1.5fr 1fr", gap: 16, marginBottom: 16, alignItems: "center" }}>
+                                    <div className="form-group">
+                                        <label className="form-label">Loại bìa *</label>
+                                        <select
+                                            className="form-input"
+                                            value={formData.coverType}
+                                            onChange={(e) => setFormData({ ...formData, coverType: e.target.value })}
+                                            required
+                                        >
+                                            <option value="PAPERBACK">Bìa mềm</option>
+                                            <option value="HARDCOVER">Bìa cứng</option>
+                                        </select>
+                                    </div>
+
+                                    <div className="form-group">
+                                        <label className="form-label">Trọng lượng (g) *</label>
+                                        <input
+                                            type="number"
+                                            className="form-input"
+                                            placeholder="VD: 350"
+                                            value={formData.weight}
+                                            onChange={(e) => setFormData({ ...formData, weight: e.target.value })}
+                                            required
+                                        />
+                                    </div>
+
+                                    <div className="form-group">
+                                        <label className="form-label">Kích thước (Rộng × Dài) cm *</label>
+                                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                                            <input
+                                                type="number"
+                                                step="0.1"
+                                                className="form-input"
+                                                placeholder="Rộng"
+                                                value={formData.dimensionWidth}
+                                                onChange={(e) => setFormData({ ...formData, dimensionWidth: e.target.value })}
+                                                required
+                                                style={{ flex: 1 }}
+                                            />
+                                            <span style={{ color: "#888", fontWeight: "bold" }}>×</span>
+                                            <input
+                                                type="number"
+                                                step="0.1"
+                                                className="form-input"
+                                                placeholder="Dài"
+                                                value={formData.dimensionLength}
+                                                onChange={(e) => setFormData({ ...formData, dimensionLength: e.target.value })}
+                                                required
+                                                style={{ flex: 1 }}
+                                            />
+                                        </div>
+                                    </div>
+
+                                    <div className="form-group" style={{ display: "flex", alignItems: "center", gap: 8, paddingTop: 20 }}>
+                                        <input
+                                            type="checkbox"
+                                            id="bestSellerCheck"
+                                            checked={formData.bestSeller}
+                                            onChange={(e) => setFormData({ ...formData, bestSeller: e.target.checked })}
+                                            style={{ width: 16, height: 16, cursor: "pointer" }}
+                                        />
+                                        <label htmlFor="bestSellerCheck" style={{ fontSize: "0.85rem", fontWeight: 600, cursor: "pointer" }}>
+                                            Bán Chạy (Best Seller)
+                                        </label>
+                                    </div>
+                                </div>
+
+                                {/* HÀNG BÌA SÁCH */}
                                 <div className="form-group" style={{ marginBottom: 16 }}>
                                     <label className="form-label">Hình ảnh bìa sách</label>
                                     <div style={{ display: "grid", gridTemplateColumns: "1fr 100px", gap: 16, alignItems: "start" }}>
@@ -585,14 +890,16 @@ function AdminBooksPage() {
                                     </div>
                                 </div>
 
+                                {/* MÔ TẢ CHI TIẾT */}
                                 <div className="form-group">
-                                    <label className="form-label">Mô tả chi tiết sách</label>
+                                    <label className="form-label">Mô tả chi tiết sách *</label>
                                     <textarea
                                         className="form-input"
                                         rows="4"
                                         placeholder="Nhập nội dung tóm tắt hoặc giới thiệu cuốn sách..."
                                         value={formData.description}
                                         onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                                        required
                                         style={{ resize: "vertical", minHeight: 90 }}
                                     />
                                 </div>
@@ -612,24 +919,6 @@ function AdminBooksPage() {
                                 </button>
                             </div>
                         </form>
-                    </div>
-                </div>
-            )}
-
-            {/* MODAL XÁC NHẬN XÓA */}
-            {isDeleteModalOpen && deletingBook && (
-                <div className="modal-overlay" onClick={() => setIsDeleteModalOpen(false)}>
-                    <div className="modal-box" onClick={(e) => e.stopPropagation()}>
-                        <div className="modal-header">
-                            <h3>Xác nhận xóa sách</h3>
-                        </div>
-                        <div className="modal-body">
-                            <p>Bạn có chắc chắn muốn xóa cuốn sách <strong>"{deletingBook.title}"</strong> (ID: #{deletingBook.id}) không?</p>
-                        </div>
-                        <div className="modal-footer" style={{ marginTop: 20 }}>
-                            <button type="button" className="btn btn-outline" onClick={() => setIsDeleteModalOpen(false)} disabled={submitting}>Hủy</button>
-                            <button type="button" className="btn btn-danger" onClick={handleConfirmDelete} disabled={submitting}>{submitting ? "Đang xóa..." : "Xác nhận Xóa"}</button>
-                        </div>
                     </div>
                 </div>
             )}

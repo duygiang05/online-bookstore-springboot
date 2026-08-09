@@ -3,6 +3,7 @@ package com.bootcamp.backend.controller;
 import com.bootcamp.backend.dto.request.BookRequest;
 import com.bootcamp.backend.dto.response.ApiResponse;
 import com.bootcamp.backend.dto.response.BookResponse;
+import com.bootcamp.backend.entity.BookStatus;
 import com.bootcamp.backend.service.BookService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -69,6 +70,7 @@ public class BookController {
             @RequestParam(required = false) Integer authorId,
             @RequestParam(required = false) Integer categoryId,
             @RequestParam(required = false) Integer publisherId,
+            @RequestParam(required = false) BookStatus status,
             @RequestParam(required = false) BigDecimal minPrice,
             @RequestParam(required = false) BigDecimal maxPrice,
             @RequestParam(defaultValue = "id") String sortBy,
@@ -77,7 +79,7 @@ public class BookController {
             @RequestParam(defaultValue = "10") int size) {
 
         return ApiResponse.success(
-                service.search(keyword, authorId, categoryId, publisherId, minPrice, maxPrice, sortBy, sortDirection, page, size));
+                service.search(keyword, authorId, categoryId, publisherId, status, minPrice, maxPrice, sortBy, sortDirection, page, size));
     }
 
     //UPLOAD IMAGE

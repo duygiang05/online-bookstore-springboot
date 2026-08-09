@@ -24,7 +24,7 @@ public class BookMapper {
         //--DETAIL INFO
         response.setPublishYear(book.getPublishYear());
         response.setPageCount(book.getPageCount());
-        response.setTranslator("_");
+        response.setTranslator(book.getTranslator());
         response.setLanguage(book.getLanguage());
         response.setCoverType(book.getCoverType());
         response.setWeight(book.getWeight());
@@ -59,16 +59,17 @@ public class BookMapper {
         book.setIsbn(request.getIsbn());
 
         //--DETAIL INFO
-        book.setPublishYear(book.getPublishYear());
-        book.setPageCount(book.getPageCount());
-        book.setTranslator(book.getTranslator());
-        book.setLanguage(book.getLanguage());
-        book.setCoverType(book.getCoverType());
-        book.setWeight(book.getWeight());
-        book.setDimension(book.getDimension());
+        book.setPublishYear(request.getPublishYear());
+        book.setPageCount(request.getPageCount());
+        book.setTranslator(request.getTranslator());
+        book.setLanguage(request.getLanguage());
+        book.setCoverType(request.getCoverType());
+        book.setWeight(request.getWeight());
+        book.setDimension(request.getDimension());
+        book.setStatus(request.getStatus());
 
         //--STOCK
-        book.setStock(book.getStock());
+        book.setStock(request.getStock());
 
         //--PRICE
         book.setOriginalPrice(request.getOriginalPrice());

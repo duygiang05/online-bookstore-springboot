@@ -145,23 +145,33 @@ function SearchResultPage() {
         updateUrlParams({ minPrice: newMin, maxPrice: newMax });
     };
 
+    // LOGIC SẮP XẾP ĐÃ SỬA CHUẨN VỚI BACKEND ENTITY
     const handleSortChange = (e) => {
         const val = e.target.value;
         let newSortBy = "id";
         let newSortDirection = "desc";
 
-        if (val === "originalPrice_asc") {
-            newSortBy = "originalPrice";
-            newSortDirection = "asc";
-        } else if (val === "originalPrice_desc") {
-            newSortBy = "originalPrice";
-            newSortDirection = "desc";
-        } else if (val === "title_asc") {
-            newSortBy = "title";
-            newSortDirection = "asc";
-        } else if (val === "stock_desc") {
-            newSortBy = "stock";
-            newSortDirection = "desc";
+        switch (val) {
+            case "originalPrice_asc":
+                newSortBy = "originalPrice";
+                newSortDirection = "asc";
+                break;
+            case "originalPrice_desc":
+                newSortBy = "originalPrice";
+                newSortDirection = "desc";
+                break;
+            case "title_asc":
+                newSortBy = "title";
+                newSortDirection = "asc";
+                break;
+            case "stock_desc":
+                newSortBy = "stock"; // Sửa 'quantity' thành 'stock'
+                newSortDirection = "desc";
+                break;
+            default:
+                newSortBy = "id";
+                newSortDirection = "desc";
+                break;
         }
 
         setFilterState(prev => ({ ...prev, sortBy: newSortBy, sortDirection: newSortDirection }));
@@ -334,7 +344,7 @@ function SearchResultPage() {
                                 </span>
                             </h2>
 
-                            {/* Dropdown sắp xếp gọn gàng ở góc trên */}
+                            {/* DROPDOWN SẮP XẾP ĐÃ SỬA GIÁ TRỊ VALUE KHỚP VỚI ENTITY */}
                             <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
                                 <label style={{ fontSize: "0.8rem", opacity: 0.8, whiteSpace: "nowrap" }}>Sắp xếp theo:</label>
                                 <select
@@ -344,10 +354,10 @@ function SearchResultPage() {
                                     style={{ width: "auto", fontSize: "0.8rem", padding: "4px 8px" }}
                                 >
                                     <option value="id_desc">Mới nhất / Mặc định</option>
-                                    <option value="price_asc">Giá bán: Thấp đến Cao</option>
-                                    <option value="price_desc">Giá bán: Cao đến Thấp</option>
+                                    <option value="originalPrice_asc">Giá bán: Thấp đến Cao</option>
+                                    <option value="originalPrice_desc">Giá bán: Cao đến Thấp</option>
                                     <option value="title_asc">Tên sách (A-Z)</option>
-                                    <option value="quantity_desc">Số lượng tồn kho</option>
+                                    <option value="stock_desc">Số lượng tồn kho</option>
                                 </select>
                             </div>
                         </div>

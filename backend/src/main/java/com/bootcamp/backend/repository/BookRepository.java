@@ -1,6 +1,7 @@
 package com.bootcamp.backend.repository;
 
 import com.bootcamp.backend.entity.Book;
+import com.bootcamp.backend.entity.BookStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -20,6 +21,7 @@ public interface BookRepository extends JpaRepository<Book, Integer> {
             "(:authorId IS NULL OR b.author.id = :authorId) AND " +
             "(:categoryId IS NULL OR b.category.id = :categoryId) AND " +
             "(:publisherId IS NULL OR b.publisher.id = :publisherId) AND " +
+            "(:status IS NULL OR b.status = :status) AND " +
             "(:minPrice IS NULL OR b.originalPrice >= :minPrice) AND " +
             "(:maxPrice IS NULL OR b.originalPrice <= :maxPrice)")
     Page<Book> searchBooks(
@@ -27,6 +29,7 @@ public interface BookRepository extends JpaRepository<Book, Integer> {
             @Param("authorId") Integer authorId,
             @Param("categoryId") Integer categoryId,
             @Param("publisherId") Integer publisherId,
+            @Param("status") BookStatus status,
             @Param("minPrice") BigDecimal minPrice,
             @Param("maxPrice") BigDecimal maxPrice,
             Pageable pageable

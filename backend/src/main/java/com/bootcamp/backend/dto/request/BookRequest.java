@@ -1,5 +1,6 @@
 package com.bootcamp.backend.dto.request;
 
+import com.bootcamp.backend.entity.BookStatus;
 import com.bootcamp.backend.entity.CoverType;
 import com.bootcamp.backend.entity.Language;
 import com.bootcamp.backend.entity.Publisher;
@@ -35,7 +36,6 @@ public class BookRequest {
     @NotNull
     private Integer pageCount;
 
-    @NotNull
     private String translator;
 
     @NotNull
@@ -44,8 +44,10 @@ public class BookRequest {
     @NotNull
     private CoverType coverType;
 
+    @NotNull
     private Integer weight;
 
+    @NotNull
     private String dimension;
 
     //--Stock--
@@ -57,10 +59,13 @@ public class BookRequest {
     @PositiveOrZero(message = "Stock cannot be negative")
     private Integer stock;
 
+    @NotNull(message = "Status is required")
+    private BookStatus status;
+
     //-----------
     @NotNull(message = "Publisher is required")
     @Positive
-    private Integer publisher_id;
+    private Integer publisherId;
 
     @NotNull(message = "Category is required")
     @Positive
