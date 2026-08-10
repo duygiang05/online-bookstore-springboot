@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useLocation, Link } from "react-router-dom";
+import { useLocation, Link, useNavigate } from "react-router-dom";
 import InfoRow from "../../components/common/InfoRow.jsx";
 import { apiRequest } from "../../services/api.js";
 import { formatCurrency } from "../../utils/format.js";
@@ -16,13 +16,20 @@ function CheckoutPage() {
     const [error, setError] = useState("");
 
     const location = useLocation();
+    const navigate = useNavigate();
     const rawCartItems = location.state?.cartitems || [];
 
     // Tính tổng tiền đơn hàng trực tiếp
-    const totalAmount = rawCartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+    const totalAmount = rawCartItems.reduce((sum, item) => sum + ((item.price ?? 0) * item.quantity), 0);
 
     // TỰ ĐỘNG PRE-FILL THÔNG TIN TỪ /myprofile
     useEffect(() => {
+        // Nếu vào trang này mà không có sản phẩm nào được truyền qua, đá về trang giỏ hàng
+        if (rawCartItems.length === 0 && !order) {
+            navigate("/cart");
+            return;
+        }
+
         const fetchCurrentUser = async () => {
             try {
                 const res = await apiRequest("/myprofile");
@@ -38,7 +45,7 @@ function CheckoutPage() {
         };
 
         fetchCurrentUser();
-    }, []);
+    }, [rawCartItems, order, navigate]);
 
     const handlePlaceOrder = async (e) => {
         e.preventDefault();
@@ -89,14 +96,7 @@ function CheckoutPage() {
         <div className="page-container" style={{ maxWidth: 1080, margin: "0 auto" }}>
             <h1 className="page-title" style={{ marginBottom: 24 }}>Thanh toán đơn hàng</h1>
 
-            {rawCartItems.length === 0 && !order ? (
-                <div className="empty-state">
-                    <p style={{ marginBottom: 16 }}>Không có sản phẩm nào để thanh toán.</p>
-                    <Link to="/">
-                        <button type="button" className="btn btn-primary">Quay lại mua hàng</button>
-                    </Link>
-                </div>
-            ) : order?.id ? (
+            {order?.id ? (
                 /* GIAO DIỆN KHI ĐẶT HÀNG THÀNH CÔNG */
                 <div className="success-message" style={{ textAlign: "center", maxWidth: 540, margin: "0 auto" }}>
                     <div style={{ fontSize: 48, marginBottom: 12 }}>🎉</div>
@@ -181,7 +181,13 @@ function CheckoutPage() {
                                 type="submit"
                                 className="btn btn-primary"
                                 disabled={loading}
-                                style={{ width: "100%", padding: "12px 0", fontSize: "1rem" }}
+                                style={{
+                                    width: "100%",
+                                    padding: "12px 0",
+                                    fontSize: "1rem",
+                                    opacity: loading ? 0.7 : 1,
+                                    cursor: loading ? "not-allowed" : "pointer"
+                                }}
                             >
                                 {loading ? "Đang xử lý..." : "Xác nhận đặt hàng"}
                             </button>
@@ -196,28 +202,54 @@ function CheckoutPage() {
 
                         {/* Danh sách sản phẩm trong đơn */}
                         <div style={{ display: "flex", flexDirection: "column", gap: 16, maxHeight: 320, overflowY: "auto", marginBottom: 20, paddingRight: 6 }}>
-                            {rawCartItems.map((item, idx) => (
-                                <div key={idx} style={{ display: "flex", gap: 14, alignItems: "center" }}>
-                                    {item.imageUrl && (
-                                        <img
-                                            src={getFullImageUrl(item.imageUrl)}
-                                            alt={item.bookTitle}
-                                            style={{ width: 54, height: 72, objectFit: "cover", borderRadius: 4, border: "1px solid rgba(0,0,0,0.1)", flexShrink: 0 }}
-                                        />
-                                    )}
-                                    <div style={{ flex: 1, minWidth: 0 }}>
-                                        <div className="book-card-title" style={{ fontSize: "0.9rem", fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                                            {item.bookTitle || "Tên sách"}
-                                        </div>
-                                        <div style={{ fontSize: "0.825rem", opacity: 0.7, marginTop: 2 }}>
-                                            Số lượng: <strong>{item.quantity}</strong>
-                                        </div>
-                                        <div style={{ fontSize: "0.875rem", fontWeight: 600, marginTop: 4 }}>
-                                            {formatCurrency(item.price)}
+                            {rawCartItems.map((item, idx) => {
+                                // 1. Giá bán thực tế lúc mua
+                                const actualPrice = item.price ?? item.currentPrice ?? 0;
+
+                                // 2. Giá gốc
+                                const originalPrice = item.originalPrice ?? actualPrice;
+
+                                // Có giảm giá nếu giá gốc lớn hơn giá bán thực tế
+                                const hasDiscount = originalPrice > actualPrice && actualPrice > 0;
+
+                                return (
+                                    <div key={idx} style={{ display: "flex", gap: 14, alignItems: "center" }}>
+                                        {item.imageUrl && (
+                                            <img
+                                                src={getFullImageUrl(item.imageUrl)}
+                                                alt={item.bookTitle}
+                                                style={{ width: 54, height: 72, objectFit: "cover", borderRadius: 4, border: "1px solid rgba(0,0,0,0.1)", flexShrink: 0 }}
+                                            />
+                                        )}
+                                        <div style={{ flex: 1, minWidth: 0 }}>
+                                            <div className="book-card-title" style={{ fontSize: "0.9rem", fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                                                {item.bookTitle || item.title || "Tên sách"}
+                                            </div>
+                                            <div style={{ fontSize: "0.825rem", opacity: 0.7, marginTop: 2 }}>
+                                                Số lượng: <strong>{item.quantity}</strong>
+                                            </div>
+
+                                            {/* CHỈ HIỂN THỊ GIÁ BÁN HIỆN TẠI VÀ GẠCH NGANG GIÁ GỐC (BỎ BADGE -%) */}
+                                            <div style={{ marginTop: 4 }}>
+                                                {hasDiscount ? (
+                                                    <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+                                                        <span style={{ fontSize: "0.875rem", fontWeight: 700, color: "#c92127" }}>
+                                                            {formatCurrency(actualPrice)}
+                                                        </span>
+                                                        <span style={{ fontSize: "0.78rem", color: "#9ca3af", textDecoration: "line-through" }}>
+                                                            {formatCurrency(originalPrice)}
+                                                        </span>
+                                                    </div>
+                                                ) : (
+                                                    <div style={{ fontSize: "0.875rem", fontWeight: 600 }}>
+                                                        {formatCurrency(actualPrice)}
+                                                    </div>
+                                                )}
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
-                            ))}
+                                );
+                            })}
                         </div>
 
                         {/* Tổng cộng chi phí */}
@@ -231,7 +263,7 @@ function CheckoutPage() {
                                 <span style={{ fontWeight: 600, color: "#16a34a" }}>Miễn phí</span>
                             </div>
 
-                            {/* HÀNG TỔNG THANH TOÁN: DẠT PHẢI CỰC ĐẸP + FONT & MÀU ĐỒNG BỘ 100% VỚI ẢNH 2 */}
+                            {/* HÀNG TỔNG THANH TOÁN */}
                             <div
                                 style={{
                                     display: "flex",
@@ -243,12 +275,10 @@ function CheckoutPage() {
                                     width: "100%"
                                 }}
                             >
-                                {/* Tiêu đề góc trái */}
                                 <span className="section-title" style={{ fontSize: "1.05rem", margin: 0, flexShrink: 0 }}>
                                     Tổng thanh toán:
                                 </span>
 
-                                {/* Giá tiền góc phải: Nhỏ gọn, Font thanh mảnh chuẩn Ảnh 2, màu chữ chủ đạo của web */}
                                 <span
                                     style={{
                                         fontSize: "0.95rem",

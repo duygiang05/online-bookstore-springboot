@@ -5,6 +5,7 @@ import Review from '../../components/common/Review.jsx';
 import { useToast } from '../../context/ToastContext';
 import { apiRequest } from "../../services/api.js";
 import { formatCurrency } from "../../utils/format.js";
+import FlashSaleBanner from "../../components/common/FlashSaleBanner.jsx";
 
 const BACKEND_BASE_URL = "http://localhost:8080";
 
@@ -29,6 +30,7 @@ function BookDetailPage() {
                 setLoading(true);
                 const res = await apiRequest(`/books/${id}`);
                 const data = res?.result ?? res;
+                console.log(data);
                 setBook(data);
                 setError(null);
             } catch (err) {
@@ -86,7 +88,7 @@ function BookDetailPage() {
                     cartItemId: Number(validCartItemId),
                     bookId: Number(book.id),
                     quantity: Number(soluong),
-                    price: book.price,
+                    price: book.currentPrice || book.originalPrice || book.price,
                     bookTitle: book.title,
                     imageUrl: book.imageUrl
                 }
@@ -209,10 +211,34 @@ function BookDetailPage() {
                         <div className="book-detail-meta">
                             <p>Thể loại: {book.categoryName || "—"}</p>
                             <p>Tác giả: {book.authorName || "—"}</p>
-                            <p>Còn lại: {book.stock ?? book.quantity ?? 0} cuốn</p>
                             <p>Đã bán: {book.sold ?? 0} cuốn</p>
                         </div>
-                        <p className="book-detail-price">{formatCurrency(book.originalPrice || book.price)}</p>
+
+                        {/* BỔ SUNG: HIỂN THỊ THANH FLASH SALE ĐẾM NGƯỢC NẾU LÀ FLASH SALE */}
+                        {book.discountPercent > 0 && (book.isFlashSale || book.promotionType === "FLASH_SALE") && book.promotionEndDate && (
+                            <FlashSaleBanner endDate={book.promotionEndDate} soldCount={book.sold} />
+                        )}
+
+                        {/* HIỂN THỊ GIÁ CẬP NHẬT (SỬ DỤNG CLASS TỪ USER.CSS) */}
+                        <div className="book-detail-price">
+                            {book.discountPercent > 0 ? (
+                                <>
+                                    <span className="price-current">
+                                        {formatCurrency(book.currentPrice || book.price)}
+                                    </span>
+                                    <span className="price-original">
+                                        {formatCurrency(book.originalPrice)}
+                                    </span>
+                                    <span className="discount-badge">
+                                        -{book.discountPercent}%
+                                    </span>
+                                </>) :
+                                (
+                                <span className="price-normal">
+                                    {formatCurrency(book.originalPrice || book.price)}
+                                </span>
+                            )}
+                        </div>
                     </div>
 
                     {/* 2. THÔNG TIN CHI TIẾT (BỔ SUNG CÁC TRƯỜNG MỚI) */}

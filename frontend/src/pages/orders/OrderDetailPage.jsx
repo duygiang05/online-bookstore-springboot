@@ -62,6 +62,7 @@ function OrderDetailPage() {
             <Link to="/myorders" className="btn btn-ghost btn-sm" style={{ marginBottom: 16 }}>← Quay lại</Link>
             <h1 className="page-title">Chi tiết đơn hàng #{orderId}</h1>
 
+            {/* THÔNG TIN TỔNG ĐƠN HÀNG */}
             <div className="info-card" style={{ marginBottom: 24 }}>
                 <InfoRow label="Tổng tiền" value={formatCurrency(order.totalAmount)} />
                 <InfoRow label="Trạng thái">
@@ -79,27 +80,27 @@ function OrderDetailPage() {
             {!order.items || order.items.length === 0 ? (
                 <div className="empty-state">Không có sản phẩm nào trong đơn hàng này.</div>
             ) : (
-                order.items.map(item => (
-                    <div key={item.id} className="list-item-row" style={{ flexDirection: "column", alignItems: "stretch", marginBottom: 16 }}>
-                        <div className="info-card info-card--compact">
-                            <InfoRow label="Số lượng" value={item.quantity} />
-                            <InfoRow label="Giá lúc mua" value={formatCurrency(item.price)} />
-                            <InfoRow label="Thành tiền" value={formatCurrency(item.subTotal ?? item.price * item.quantity)} />
+                order.items.map(item => {
+                    // Fallback hỗ trợ nếu BE trả bookResponse hoặc book/response
+                    const currentBook = item.bookResponse || item.book || item.response || {};
+
+                    return (
+                        <div key={item.id} className="list-item-row" style={{ flexDirection: "column", alignItems: "stretch", marginBottom: 16 }}>
+                            {/* 1. SNAPSHOT LÚC MUA (LẤY TỪ ORDER_ITEM DB) */}
+                            <div className="info-card info-card--compact">
+                                <InfoRow label="Số lượng" value={item.quantity} />
+                                <InfoRow label="Giá lúc mua" value={formatCurrency(item.price)} />
+                                <InfoRow label="Thành tiền" value={formatCurrency(item.subTotal ?? item.price * item.quantity)} />
+                            </div>
+
+                            {/* 2. BOOKCARD BÌNH THƯỜNG (FULL THÔNG TIN SÁCH HIỆN TẠI, TUYỆT ĐỐI KHÔNG TRUYỀN cart_quantity DỂ ẨN NÚT + -) */}
+                            <BookCard
+                                book={currentBook}
+                                label="order"
+                            />
                         </div>
-                        {/* TRUYỀN ĐẦY ĐỦ AUTHOR VÀ CATEGORY CHO BOOKCARD */}
-                        <BookCard
-                            book={{
-                                id: item.bookId ?? item.id,
-                                title: item.bookTitle ?? item.title,
-                                authorName: item.authorName ?? item.author?.name ?? "—",
-                                categoryName: item.categoryName ?? item.category?.name ?? "—",
-                                imageUrl: item.imageUrl,
-                                price: item.price,
-                            }}
-                            label="order"
-                        />
-                    </div>
-                ))
+                    );
+                })
             )}
         </div>
     );

@@ -1,3 +1,4 @@
+/* LIST VIEW LAYOUT (CART, ORDER, FAVOR) */
 .book-card--list {
   flex-direction: row;
   align-items: flex-start;
@@ -17,4 +18,43 @@
   min-width: 28px;
   text-align: center;
   font-weight: 500;
+}
+
+/* KHU VỰC HIỂN THỊ GIÁ KIỂU FAHASA */
+.book-card-price-box {
+  margin: 6px 0;
+}
+
+.book-card-price-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.book-card-current-price {
+  color: #c92127;
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.book-card-discount-badge {
+  font-size: 0.7rem;
+  color: #ffffff;
+  background: #c92127;
+  padding: 1px 5px;
+  borderRadius: 3px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.book-card-original-price {
+  font-size: 0.8rem;
+  color: #888888;
+  text-decoration: line-through;
+  margin-top: 2px;
+}
+
+.book-card-normal-price {
+  margin: 0;
 }

@@ -145,7 +145,7 @@ function Review({ id }) {
                         {renderStars(Math.round(reviewData.averageRating), "1.1rem")}
                     </div>
                     <div style={{ fontSize: "0.8rem", color: "#6b7280" }}>
-                        {reviewData.totalReviews} nhận xét
+                        ({reviewData.totalReviews} đánh giá)
                     </div>
                 </div>
 

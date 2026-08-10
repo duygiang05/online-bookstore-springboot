@@ -541,3 +541,51 @@
     max-width: 120px;
   }
 }
+
+/* =========================================================
+   STYLE HIỂN THỊ GIÁ TIỀN TRANG CHI TIẾT SÁCH (BOOK DETAIL)
+   ========================================================= */
+
+/* Khung chứa các phần tử giá */
+.book-detail-price {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* 1. Giá bán hiện tại (Nổi bật, to đỏ) */
+.book-detail-price .price-current {
+  color: #c92127;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+/* 2. Giá gốc chưa giảm (Gạch ngang, màu xám, kích thước 0.55em) */
+.book-detail-price .price-original {
+  font-size: 0.55em;
+  color: #888888;
+  text-decoration: line-through;
+  font-weight: normal;
+}
+
+/* 3. Badge phần trăm giảm giá (Đỏ chữ trắng, kích thước 0.5em) */
+.book-detail-price .discount-badge {
+  font-size: 0.5em;
+  color: #ffffff;
+  background: #c92127;
+  padding: 1px 5px;
+  border-radius: 3px;
+  font-weight: 700;
+  display: inline-block;
+  line-height: 1.2;
+  transform: translateY(-1px);
+}
+
+/* 4. Giá bình thường khi KHÔNG có khuyến mãi */
+.book-detail-price .price-normal {
+  color: #c92127;
+  font-weight: 800;
+}
+
+

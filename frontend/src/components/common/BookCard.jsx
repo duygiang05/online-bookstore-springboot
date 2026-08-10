@@ -37,9 +37,36 @@ function BookCard({ book, label, cart_quantity = 0, cartItemId, onQuantityChange
                 <p className="book-card-meta">
                     Thể loại: {book.categoryName === undefined ? (book.category?.name || "—") : book.categoryName}
                 </p>
-                <p className="book-card-price">{formatCurrency(book.originalPrice)}</p>
+
+                {/* KHU VỰC HIỂN THỊ GIÁ KIỂU CARD FAHASA (2 DÒNG) */}
+                <div className="book-card-price-box">
+                    {book.discountPercent > 0 ? (
+                        <>
+                            {/* DÒNG 1: GIÁ HIỆN TẠI (ĐỎ TO) + TAG % GIẢM GIÁ */}
+                            <div className="book-card-price-row">
+                                <span className="book-card-current-price">
+                                    {formatCurrency(book.currentPrice || book.price)}
+                                </span>
+                                <span className="book-card-discount-badge">
+                                    -{book.discountPercent}%
+                                </span>
+                            </div>
+
+                            {/* DÒNG 2: GIÁ GỐC XÁM NHỎ GẠCH NGANG BÊN DƯỚI */}
+                            <div className="book-card-original-price">
+                                {formatCurrency(book.originalPrice)}
+                            </div>
+                        </>
+                    ) : (
+                        /* NẾU KHÔNG GIẢM GIÁ -> HIỂN THỊ GIÁ BÌNH THƯỜNG */
+                        <p className="book-card-price book-card-normal-price">
+                            {formatCurrency(book.originalPrice || book.price)}
+                        </p>
+                    )}
+                </div>
+
                 {label !== "cart" && label !== "order" && (
-                    <p className="book-card-meta">Còn lại: {book.stock}</p>
+                    <p className="book-card-meta">Đã bán: {book.sold}</p>
                 )}
                 {cart_quantity !== 0 && (
                     <div className="book-card-qty">
@@ -49,7 +76,7 @@ function BookCard({ book, label, cart_quantity = 0, cartItemId, onQuantityChange
                     </div>
                 )}
             </div>
-            {label !== "cart" && label !== "order" && (
+            {label !== "cart"  && (
                 <div className="book-card-actions">
                     <Link to={`/books/${book.id}`}>
                         <button type="button" className="btn btn-outline btn-sm">Chi tiết</button>

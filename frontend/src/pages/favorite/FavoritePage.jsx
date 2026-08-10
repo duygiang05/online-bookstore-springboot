@@ -13,7 +13,7 @@ function FavoritePage() {
             try {
                 setLoading(true);
                 const data = await apiRequest("/favorite");
-                setBooks(data);
+                setBooks(data || []);
             } catch (err) {
                 console.error("Error fetching favorites", err);
             } finally {
@@ -23,12 +23,12 @@ function FavoritePage() {
         getBooks();
     }, []);
 
-    const deleteBook = async (id) => {
+    const deleteBook = async (favoriteId) => {
         try {
-            await apiRequest(`/favorite/delete?id=${id}`, {
+            await apiRequest(`/favorite/delete?id=${favoriteId}`, {
                 method: "DELETE"
             });
-            setBooks(prevBooks => prevBooks.filter(item => item.id !== id));
+            setBooks(prevBooks => prevBooks.filter(item => item.id !== favoriteId));
             showToast("Đã xóa khỏi danh sách yêu thích");
         } catch (err) {
             console.error("Failed to delete favorite item", err);
@@ -47,10 +47,33 @@ function FavoritePage() {
                 <div className="empty-state">Danh sách yêu thích của bạn trống.</div>
             ) : (
                 <div className="book-grid">
-                    {books.map(book => (
-                        <div key={book.id}>
-                            <button type="button" className="btn btn-danger btn-sm" style={{ marginBottom: 8 }} onClick={() => deleteBook(book.id)}>Xóa</button>
-                            <BookCard book={book.response} label={"favor"} />
+                    {books.map(item => (
+                        <div key={item.id} style={{ position: "relative" }}>
+                            {/* Nút xóa góc trên gọn gàng */}
+                            <button
+                                type="button"
+                                className="btn btn-danger btn-sm"
+                                style={{
+                                    position: "absolute",
+                                    top: "8px",
+                                    right: "8px",
+                                    zIndex: 2,
+                                    borderRadius: "50%",
+                                    width: "28px",
+                                    height: "28px",
+                                    padding: 0,
+                                    display: "flex",
+                                    alignItems: "center",
+                                    justifyContent: "center"
+                                }}
+                                title="Bỏ yêu thích"
+                                onClick={() => deleteBook(item.id)}
+                            >
+                                ✕
+                            </button>
+
+                            {/* BookCard hiển thị thông tin sách */}
+                            <BookCard book={item.response} label={"favor"} />
                         </div>
                     ))}
                 </div>

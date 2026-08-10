@@ -1,3 +1,87 @@
+#version: "3.9"
+#
+#services:
+#
+#  mysql:
+#    image: mysql:8.4
+#    container_name: bookstore-mysql
+#
+#    restart: always
+#
+#    environment:
+#      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+#      MYSQL_DATABASE: ${MYSQL_DATABASE}
+#
+#    ports:
+#      - "3307:3306"
+#
+#    volumes:
+#      - mysql_data:/var/lib/mysql
+#
+#    networks:
+#      - bookstore-network
+#
+#
+#
+#  backend:
+#    build:
+#      context: ./backend
+#
+#    container_name: bookstore-backend
+#
+#    restart: always
+#
+#    depends_on:
+#      - mysql
+#
+#    ports:
+#      - "8080:8080"
+#
+#    environment:
+#      DB_URL: ${DB_URL}
+#      DB_USERNAME: ${DB_USERNAME}
+#      DB_PASSWORD: ${DB_PASSWORD}
+#
+#    volumes:
+#      - ./backend/uploads:/app/uploads
+#
+#    networks:
+#      - bookstore-network
+#
+#
+#
+#  frontend:
+#    build:
+#      context: ./frontend
+#
+#    container_name: bookstore-frontend
+#
+#    restart: always
+#
+#    depends_on:
+#      - backend
+#
+#    ports:
+#      - "80:80"
+#
+#    volumes:
+#      - ./backend/uploads:/usr/share/nginx/uploads
+#
+#    networks:
+#      - bookstore-network
+#
+#
+#
+#volumes:
+#  mysql_data:
+#
+#
+#
+#networks:
+#  bookstore-network:
+
+#version 2 : dev
+
 version: "3.9"
 
 services:
@@ -5,77 +89,61 @@ services:
   mysql:
     image: mysql:8.4
     container_name: bookstore-mysql
-
     restart: always
-
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
       MYSQL_DATABASE: ${MYSQL_DATABASE}
-
     ports:
       - "3307:3306"
-
     volumes:
       - mysql_data:/var/lib/mysql
-
     networks:
       - bookstore-network
-
 
 
   backend:
     build:
       context: ./backend
-
+      dockerfile: Dockerfile.dev   # SỬA: Dùng file Dockerfile.dev
     container_name: bookstore-backend
-
     restart: always
-
     depends_on:
       - mysql
-
     ports:
       - "8080:8080"
-
     environment:
       DB_URL: ${DB_URL}
       DB_USERNAME: ${DB_USERNAME}
       DB_PASSWORD: ${DB_PASSWORD}
-
     volumes:
+      - ./backend/src:/app/src     # SỬA: Mount source code Java
       - ./backend/uploads:/app/uploads
-
     networks:
       - bookstore-network
-
 
 
   frontend:
     build:
       context: ./frontend
-
+      dockerfile: Dockerfile.dev   # SỬA: Dùng file Dockerfile.dev
     container_name: bookstore-frontend
-
     restart: always
-
     depends_on:
       - backend
-
     ports:
-      - "80:80"
-
+      - "5173:5173"                  # SỬA: Ánh xá port 80 máy ngoài vào port 5173 của dev server
+    environment:
+      - WATCHPACK_POLLING=true     # SỬA: Bắt sự kiện Save file nhạy hơn
     volumes:
+      - ./frontend:/app            # SỬA: Mount source code Frontend
+      - /app/node_modules          # SỬA: Giữ lại node_modules trong container
       - ./backend/uploads:/usr/share/nginx/uploads
-
     networks:
       - bookstore-network
 
 
-
 volumes:
   mysql_data:
-
-
 
 networks:
   bookstore-network:
