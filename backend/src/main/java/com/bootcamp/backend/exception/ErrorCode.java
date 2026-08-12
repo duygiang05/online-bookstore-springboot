@@ -39,6 +39,9 @@ public enum ErrorCode {
 
     // ================= Promotion =================
     PROMOTION_NOT_FOUND(11001, HttpStatus.NOT_FOUND, "Promotion not found"),
+    PROMOTION_NAME_EXISTS(11002, HttpStatus.BAD_REQUEST, "Promotion name already exists"),
+    INVALID_PROMOTION_DATE(11003, HttpStatus.BAD_REQUEST, "Start date cannot be after end date"),
+    INVALID_DISCOUNT_PERCENT(11004, HttpStatus.BAD_REQUEST, "Discount percentage cannot exceed 100%"),
 
     // ================= Cart =================
     CART_NOT_FOUND(6001, HttpStatus.NOT_FOUND, "Cart not found"),

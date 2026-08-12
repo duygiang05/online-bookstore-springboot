@@ -10,6 +10,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @Repository
 public interface BookRepository extends JpaRepository<Book, Integer> {
@@ -34,4 +35,8 @@ public interface BookRepository extends JpaRepository<Book, Integer> {
             @Param("maxPrice") BigDecimal maxPrice,
             Pageable pageable
     );
+
+    List<Book> findByCategoryId(Integer id);
+
+    List<Book> findByPromotionId(Integer id);
 }

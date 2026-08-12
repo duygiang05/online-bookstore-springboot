@@ -9,9 +9,10 @@ const INITIAL_FORM_DATA = {
     title: "",
     isbn: "",
     originalPrice: "",
-    currentPrice: "",       // Tĩnh (Read-only)
-    discountPercent: "",   // Tĩnh (Read-only)
-    promotionName: "",     // Tĩnh (Read-only)
+    currentPrice: "",       // Tĩnh (Tự nhảy số tức thì)
+    discountPercent: "",   // Tĩnh (Tự nhảy số tức thì)
+    promotionId: "",       // ID Khuyến mãi chọn
+    promotionName: "",
     stock: "",
     sold: 0,
     publishYear: "",
@@ -46,12 +47,14 @@ function AdminBooksPage() {
     const [selectedAuthor, setSelectedAuthor] = useState("");
     const [selectedCategory, setSelectedCategory] = useState("");
     const [selectedPublisher, setSelectedPublisher] = useState("");
+    const [selectedPromotion, setSelectedPromotion] = useState("");
     const [selectedStatus, setSelectedStatus] = useState("");
     const [sortOption, setSortOption] = useState("id_asc");
 
     const [categories, setCategories] = useState([]);
     const [authors, setAuthors] = useState([]);
     const [publishers, setPublishers] = useState([]);
+    const [promotions, setPromotions] = useState([]);
 
     const [isFormModalOpen, setIsFormModalOpen] = useState(false);
     const [isEditMode, setIsEditMode] = useState(false);
@@ -111,6 +114,7 @@ function AdminBooksPage() {
             if (selectedAuthor) params.append("authorId", selectedAuthor);
             if (selectedCategory) params.append("categoryId", selectedCategory);
             if (selectedPublisher) params.append("publisherId", selectedPublisher);
+            if (selectedPromotion) params.append("promotionId", selectedPromotion);
             if (selectedStatus) params.append("status", selectedStatus);
 
             const res = await apiRequest(`/books/search?${params.toString()}`);
@@ -126,27 +130,30 @@ function AdminBooksPage() {
 
     const fetchDropdownData = async () => {
         try {
-            const [catRes, authorRes, publisherRes] = await Promise.all([
+            const [catRes, authorRes, publisherRes, promoRes] = await Promise.all([
                 apiRequest("/categories"),
                 apiRequest("/authors"),
                 apiRequest("/publishers"),
+                apiRequest("/admin/promotions")
             ]);
 
             const rawCat = Array.isArray(catRes) ? catRes : (catRes?.result ?? []);
             const rawAuthor = Array.isArray(authorRes) ? authorRes : (authorRes?.result ?? []);
             const rawPublisher = Array.isArray(publisherRes) ? publisherRes : (publisherRes?.result ?? []);
+            const rawPromo = Array.isArray(promoRes) ? promoRes : (promoRes?.result ?? []);
 
             setCategories(rawCat.map((item) => ({ id: item.id, name: item.name || "Không tên" })));
             setAuthors(rawAuthor.map((item) => ({ id: item.id, name: item.name || "Không tên" })));
             setPublishers(rawPublisher.map((item) => ({ id: item.id, name: item.name || "Không tên" })));
+            setPromotions(rawPromo);
         } catch (err) {
-            console.error("Error fetching categories, authors or publishers:", err);
+            console.error("Error fetching dropdown data:", err);
         }
     };
 
     useEffect(() => {
         getBooks();
-    }, [page, activeKeyword, selectedAuthor, selectedCategory, selectedPublisher, selectedStatus, sortOption]);
+    }, [page, activeKeyword, selectedAuthor, selectedCategory, selectedPublisher, selectedPromotion, selectedStatus, sortOption]);
 
     useEffect(() => {
         fetchDropdownData();
@@ -193,7 +200,45 @@ function AdminBooksPage() {
         });
     };
 
-    // LOGIC ĐỔI NGÔN NGỮ -> TỰ ĐỘNG KHÓA / MỞ KHÓA VÀ GÁN ĐẤU "-" CHO NGƯỜI DỊCH
+    // 🟢 HÀM TỰ ĐỘNG TÍNH GIÁ BÁN HIỆN TẠI VÀ % GIẢM GIÁ TỨC THÌ
+    const handlePromotionChange = (promoId) => {
+        const selectedPromo = promotions.find((p) => String(p.id) === String(promoId));
+        const origPrice = Number(formData.originalPrice) || 0;
+
+        if (!selectedPromo || origPrice <= 0) {
+            setFormData((prev) => ({
+                ...prev,
+                promotionId: promoId,
+                currentPrice: origPrice,
+                discountPercent: 0,
+                promotionName: "Chưa áp dụng"
+            }));
+            return;
+        }
+
+        let calculatedCurrentPrice = origPrice;
+        let calculatedPercent = 0;
+
+        const isPercentType = selectedPromo.discountType === "PERCENT" || selectedPromo.discountType === "PERCENTAGE";
+
+        if (isPercentType) {
+            calculatedPercent = Number(selectedPromo.discountValue) || 0;
+            calculatedCurrentPrice = origPrice - (origPrice * calculatedPercent / 100);
+        } else if (selectedPromo.discountType === "FIXED_AMOUNT") {
+            const fixedValue = Number(selectedPromo.discountValue) || 0;
+            calculatedCurrentPrice = Math.max(0, origPrice - fixedValue);
+            calculatedPercent = origPrice > 0 ? Math.round((fixedValue / origPrice) * 100) : 0;
+        }
+
+        setFormData((prev) => ({
+            ...prev,
+            promotionId: promoId,
+            currentPrice: Math.round(calculatedCurrentPrice),
+            discountPercent: calculatedPercent,
+            promotionName: selectedPromo.name
+        }));
+    };
+
     const handleLanguageChange = (newLanguage) => {
         setFormData((prev) => {
             if (newLanguage === "VIETNAMESE") {
@@ -226,7 +271,7 @@ function AdminBooksPage() {
             setSubmitting(true);
             setIsFormModalOpen(true);
 
-            if (authors.length === 0 || categories.length === 0 || publishers.length === 0) {
+            if (authors.length === 0 || categories.length === 0 || publishers.length === 0 || promotions.length === 0) {
                 await fetchDropdownData();
             }
 
@@ -253,6 +298,7 @@ function AdminBooksPage() {
                 originalPrice: fullBook.originalPrice ?? 0,
                 currentPrice: fullBook.currentPrice ?? fullBook.originalPrice ?? 0,
                 discountPercent: fullBook.discountPercent ?? 0,
+                promotionId: fullBook.promotionId != null ? String(fullBook.promotionId) : "",
                 promotionName: fullBook.promotionName || "Chưa áp dụng",
                 stock: fullBook.stock ?? 0,
                 sold: fullBook.sold ?? 0,
@@ -319,6 +365,7 @@ function AdminBooksPage() {
                 authorId: Number(formData.authorId),
                 categoryId: Number(formData.categoryId),
                 publisherId: Number(formData.publisherId),
+                promotionId: formData.promotionId ? Number(formData.promotionId) : null,
                 description: formData.description ? formData.description.trim() : "",
             };
 
@@ -355,7 +402,6 @@ function AdminBooksPage() {
         }
     };
 
-    // Render Tag trạng thái
     const renderStatusTag = (status) => {
         const statusMap = {
             ACTIVE: { label: "Đang bán", className: "status--active" },
@@ -389,7 +435,6 @@ function AdminBooksPage() {
 
             {/* THANH BỘ LỌC */}
             <div style={{ display: "flex", gap: 12, marginBottom: 20, flexWrap: "wrap", alignItems: "center" }}>
-                {/* Ô TÌM KIẾM */}
                 <form
                     onSubmit={(e) => { e.preventDefault(); setPage(0); setActiveKeyword(searchKeyword); }}
                     style={{ display: "flex", gap: 8, flex: 1, minWidth: 220 }}
@@ -410,7 +455,6 @@ function AdminBooksPage() {
                     )}
                 </form>
 
-                {/* DROPDOWNS LỌC */}
                 <select
                     className="form-input"
                     value={selectedAuthor}
@@ -449,6 +493,18 @@ function AdminBooksPage() {
 
                 <select
                     className="form-input"
+                    value={selectedPromotion}
+                    onChange={(e) => { setSelectedPromotion(e.target.value); setPage(0); }}
+                    style={{ width: "auto", fontSize: "0.875rem", padding: "6px 12px", cursor: "pointer" }}
+                >
+                    <option value="">-- Tất cả Khuyến mãi --</option>
+                    {promotions.map((p) => (
+                        <option key={p.id} value={String(p.id)}>{p.name}</option>
+                    ))}
+                </select>
+
+                <select
+                    className="form-input"
                     value={selectedStatus}
                     onChange={(e) => { setSelectedStatus(e.target.value); setPage(0); }}
                     style={{ width: "auto", fontSize: "0.875rem", padding: "6px 12px", cursor: "pointer" }}
@@ -474,7 +530,6 @@ function AdminBooksPage() {
                 </select>
             </div>
 
-            {/* Notification Toast */}
             {toast.text && <div className={`toast toast--${toast.type}`} style={{ marginBottom: 16 }}>{toast.text}</div>}
 
             {/* DANH SÁCH BẢNG SÁCH */}
@@ -526,7 +581,7 @@ function AdminBooksPage() {
                 <button type="button" className="btn btn-outline btn-sm" disabled={page >= (books.totalPages || 1) - 1} onClick={() => setPage(page + 1)}>Trang sau</button>
             </div>
 
-            {/* FORM MODAL - TẤT CẢ CÁC TRƯỜNG ĐỀU BẮT BUỘC (REQUIRED) */}
+            {/* FORM MODAL */}
             {isFormModalOpen && (
                 <div className="modal-overlay" onClick={() => setIsFormModalOpen(false)}>
                     <div
@@ -643,7 +698,30 @@ function AdminBooksPage() {
                                             min="0"
                                             placeholder="0"
                                             value={formData.originalPrice}
-                                            onChange={(e) => setFormData({ ...formData, originalPrice: e.target.value })}
+                                            onChange={(e) => {
+                                                const newOrig = e.target.value;
+                                                setFormData((prev) => {
+                                                    const updated = { ...prev, originalPrice: newOrig };
+                                                    if (prev.promotionId) {
+                                                        const p = promotions.find((promo) => String(promo.id) === String(prev.promotionId));
+                                                        if (p) {
+                                                            const origNum = Number(newOrig) || 0;
+                                                            const isPercent = p.discountType === "PERCENT" || p.discountType === "PERCENTAGE";
+                                                            if (isPercent) {
+                                                                updated.discountPercent = Number(p.discountValue) || 0;
+                                                                updated.currentPrice = Math.round(origNum - (origNum * updated.discountPercent / 100));
+                                                            } else if (p.discountType === "FIXED_AMOUNT") {
+                                                                const fixedVal = Number(p.discountValue) || 0;
+                                                                updated.currentPrice = Math.max(0, origNum - fixedVal);
+                                                                updated.discountPercent = origNum > 0 ? Math.round((fixedVal / origNum) * 100) : 0;
+                                                            }
+                                                        }
+                                                    } else {
+                                                        updated.currentPrice = newOrig;
+                                                    }
+                                                    return updated;
+                                                });
+                                            }}
                                             required
                                         />
                                     </div>
@@ -676,20 +754,20 @@ function AdminBooksPage() {
                                     </div>
                                 </div>
 
-                                {/* HÀNG Khuyến Mãi (TĨNH, CHÌM, READ-ONLY) */}
-                                <div style={{ background: "#f8fafc", padding: "12px 14px", borderRadius: 6, border: "1px dashed #cbd5e1", marginBottom: 16, opacity: 0.75 }}>
+                                {/* HÀNG KHUYẾN MÃI (NHẢY SỐ TỨC THÌ) */}
+                                <div style={{ background: "#f8fafc", padding: "12px 14px", borderRadius: 6, border: "1px dashed #cbd5e1", marginBottom: 16 }}>
                                     <div style={{ fontSize: "0.75rem", fontWeight: 600, color: "#64748b", marginBottom: 8, textTransform: "uppercase" }}>
-                                        Thông tin giá bán & khuyến mãi (Cập nhật sau)
+                                        Thông tin giá bán & khuyến mãi
                                     </div>
-                                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 16 }}>
+                                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1.5fr", gap: 16 }}>
                                         <div className="form-group">
-                                            <label className="form-label" style={{ fontSize: "0.75rem", color: "#64748b" }}>Giá hiện tại (VNĐ)</label>
+                                            <label className="form-label" style={{ fontSize: "0.75rem", color: "#64748b" }}>Giá bán thực tế (VNĐ)</label>
                                             <input
-                                                type="number"
+                                                type="text"
                                                 className="form-input"
-                                                value={formData.currentPrice}
+                                                value={formatCurrency(formData.currentPrice || 0)}
                                                 disabled
-                                                style={{ background: "#f1f5f9", cursor: "not-allowed" }}
+                                                style={{ background: "#f1f5f9", cursor: "not-allowed", fontWeight: "bold", color: "#c92127" }}
                                             />
                                         </div>
 
@@ -705,19 +783,30 @@ function AdminBooksPage() {
                                         </div>
 
                                         <div className="form-group">
-                                            <label className="form-label" style={{ fontSize: "0.75rem", color: "#64748b" }}>Tên chương trình KM</label>
-                                            <input
-                                                type="text"
+                                            <label className="form-label" style={{ fontSize: "0.75rem", color: "#1e293b", fontWeight: 600 }}>
+                                                Chương trình khuyến mãi áp dụng
+                                            </label>
+                                            <select
                                                 className="form-input"
-                                                value={formData.promotionName}
-                                                disabled
-                                                style={{ background: "#f1f5f9", cursor: "not-allowed" }}
-                                            />
+                                                value={formData.promotionId}
+                                                onChange={(e) => handlePromotionChange(e.target.value)}
+                                                style={{ background: "#fff", borderColor: "#cbd5e1", cursor: "pointer" }}
+                                            >
+                                                <option value="">-- Không áp dụng KM --</option>
+                                                {promotions.map((p) => {
+                                                    const isPercent = p.discountType === "PERCENT" || p.discountType === "PERCENTAGE";
+                                                    return (
+                                                        <option key={p.id} value={String(p.id)}>
+                                                            {p.name} ({isPercent ? `-${p.discountValue}%` : `-${formatCurrency(p.discountValue)}`})
+                                                        </option>
+                                                    );
+                                                })}
+                                            </select>
                                         </div>
                                     </div>
                                 </div>
 
-                                {/* HÀNG THÔNG TIN XUẤT BẢN & NGÔN NGỮ (KÈM LOGIC TỰ ĐỘNG NGƯỜI DỊCH) */}
+                                {/* HÀNG THÔNG TIN XUẤT BẢN & NGÔN NGỮ */}
                                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 16, marginBottom: 16 }}>
                                     <div className="form-group">
                                         <label className="form-label">Năm xuất bản *</label>
@@ -760,7 +849,6 @@ function AdminBooksPage() {
                                         </select>
                                     </div>
 
-                                    {/* Ô NGƯỜI DỊCH (TỰ ĐỘNG CHUYỂN DẤU "-" VÀ KHÓA NẾU LÀ TIẾNG VIỆT) */}
                                     <div className="form-group">
                                         <label className="form-label">
                                             Người dịch {formData.language === "VIETNAMESE" ? "" : "*"}

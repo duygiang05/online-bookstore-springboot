@@ -75,4 +75,6 @@ public class BookRequest {
     @Positive
     private Integer authorId;
 
+    private Integer promotionId;
+
 }

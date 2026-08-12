@@ -11,6 +11,7 @@ const NAV_ITEMS = [
     { path: "/admin/publishers", label: "Nhà xuất bản" },
     { path: "/admin/orders", label: "Đơn hàng" },
     { path: "/admin/books", label: "Sách" },
+    { path: "/admin/promotions", label: "Khuyến mãi" },
 ];
 
 function AdminLayout() {

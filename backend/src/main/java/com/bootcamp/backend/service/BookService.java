@@ -6,11 +6,8 @@ import com.bootcamp.backend.entity.*;
 import com.bootcamp.backend.exception.AppException;
 import com.bootcamp.backend.exception.ErrorCode;
 import com.bootcamp.backend.mapper.BookMapper;
-import com.bootcamp.backend.repository.AuthorRepository;
-import com.bootcamp.backend.repository.BookRepository;
-import com.bootcamp.backend.repository.CategoryRepository;
+import com.bootcamp.backend.repository.*;
 
-import com.bootcamp.backend.repository.PublisherRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -36,6 +33,7 @@ public class BookService {
     private final AuthorRepository authorRepository;
     private final BookMapper mapper;
     private final PublisherRepository publisherRepository;
+    private final PromotionRepository promotionRepository;
 
     //map author, category, publisher
     private BookResponse getBookResponse(BookRequest request, Book book) {
@@ -48,14 +46,24 @@ public class BookService {
         Publisher publisher = publisherRepository.findById(request.getPublisherId())
                         .orElseThrow(() -> new AppException(ErrorCode.PUBLISHER_NOT_FOUND));
 
+        // 1. Kiểm tra xem Request gửi lên có promotionId không
+        if (request.getPromotionId() != null) {
+            Promotion promotion = promotionRepository.findById(request.getPromotionId())
+                    .orElseThrow(() -> new AppException(ErrorCode.PROMOTION_NOT_FOUND));
+            book.setPromotion(promotion); //  Gán Promotion mới vào Book!
+        } else {
+            book.setPromotion(null); //  Nếu chọn "Không áp dụng" -> Gỡ Promotion ra khỏi Book!
+        }
+
         book.setCategory(category);
         book.setAuthor(author);
         book.setPublisher(publisher);
 
-        applyPromotionDetails(book, null);
+        BookResponse response = mapper.toResponse(book);
+        applyPromotionDetails(book, response);
         bookRepository.save(book);
 
-        return mapper.toResponse(book);
+        return response;
     }
 
     //LOGIC KHUYEN MAI
