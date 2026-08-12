@@ -126,7 +126,7 @@ function AdminUsersPage() {
                         <th>Email</th>
                         <th>Họ tên</th>
                         <th>Điện thoại</th>
-                        <th>Vai trò</th>
+                        <th style={{ textAlign: "center" }}>Vai trò</th>
                         <th>Trạng thái</th>
                         <th style={{ textAlign: "right" }}>Thao tác</th>
                     </tr>
@@ -143,15 +143,26 @@ function AdminUsersPage() {
                                 <td>{user.email}</td>
                                 <td>{user.fullName || "—"}</td>
                                 <td>{user.phone || "—"}</td>
-                                <td>
-                                        <span className={`role-badge ${isAdmin ? "role-badge--admin" : "role-badge--user"}`}>
-                                            {formatRole(user.role)}
-                                        </span>
+                                <td style={{ textAlign: "center" }}>
+                                    {/* 🟢 TÙY CHỈNH MÀU SẮC BADGE VAI TRÒ XỊN XÒ VÀ NỔI BẬT */}
+                                    <span style={{
+                                        display: "inline-block",
+                                        padding: "4px 12px",
+                                        borderRadius: "20px",
+                                        fontSize: "0.8rem",
+                                        fontWeight: 700,
+                                        letterSpacing: "0.3px",
+                                        backgroundColor: isAdmin ? "#eff6ff" : "#f1f5f9",
+                                        color: isAdmin ? "#2563eb" : "#64748b",
+                                        border: `1px solid ${isAdmin ? "#bfdbfe" : "#e2e8f0"}`,
+                                    }}>
+                                        {formatRole(user.role)}
+                                    </span>
                                 </td>
                                 <td>
-                                        <span className={`order-status ${isEnabled ? "status--completed" : "status--cancelled"}`}>
-                                            {isEnabled ? "Hoạt động" : "Đã khóa"}
-                                        </span>
+                                    <span className={`order-status ${isEnabled ? "status--completed" : "status--cancelled"}`}>
+                                        {isEnabled ? "Hoạt động" : "Đã khóa"}
+                                    </span>
                                 </td>
                                 <td style={{ textAlign: "right" }}>
                                     {!isAdmin && (
@@ -172,7 +183,7 @@ function AdminUsersPage() {
             )}
 
             {/* ==========================================
-                5. MODAL XÁC NHẬN (CONFIRM DIALOG)
+                5. MODAL XÁC NHẬN (GIỮ NGUYÊN 100% CỦA ANH)
                ========================================== */}
             {confirmModal.isOpen && confirmModal.user && (
                 <div className="modal-overlay" onClick={closeConfirmModal}>
