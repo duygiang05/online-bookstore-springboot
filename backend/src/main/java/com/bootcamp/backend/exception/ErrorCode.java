@@ -23,6 +23,10 @@ public enum ErrorCode {
     USERNAME_ALREADY_EXISTS(2002, HttpStatus.BAD_REQUEST, "Username already exists"),
     EMAIL_ALREADY_EXISTS(2003, HttpStatus.BAD_REQUEST, "Email already exists"),
 
+    // ================= Address =================
+    ADDRESS_NOT_FOUND(12001, HttpStatus.NOT_FOUND, "Address not found"),
+    UNAUTHORIZED_ADDRESS_ACCESS(12002, HttpStatus.FORBIDDEN, "You do not have permission to access this address"),
+
     // ================= Book =================
     BOOK_NOT_FOUND(3001, HttpStatus.NOT_FOUND, "Book not found"),
     IMAGE_NOT_FOUND(3003, HttpStatus.NOT_FOUND, "Image not found"),

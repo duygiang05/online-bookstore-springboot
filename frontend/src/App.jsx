@@ -28,6 +28,7 @@ import AdminOrderDetailPage from "./pages/admin/AdminOrderDetailPage.jsx";
 import AdminBooksPage from "./pages/admin/AdminBooksPage.jsx";
 import AdminPublisherPage from "./pages/admin/AdminPublisherPage.jsx";
 import AdminPromotionsPage from "./pages/admin/AdminPromotionsPage.jsx";
+import AddressManagement from "./pages/profile/AddressManagement.jsx";
 
 function App() {
     return (
@@ -52,6 +53,7 @@ function App() {
                         <Route path="/myorders" element={<MyOrdersPage />} />
                         <Route path="/myorders/details" element={<OrderDetailPage />} />
                         <Route path="/myprofile" element={<MyProfilePage />} />
+                        <Route path="/profile/addresses" element={<AddressManagement />} />
                     </Route>
                 </Route>
 

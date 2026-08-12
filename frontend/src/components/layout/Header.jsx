@@ -34,6 +34,7 @@ function Header() {
                             <Link to="/favorite" className={navClass("/favorite")}>Yêu thích</Link>
                             <Link to="/myorders" className={navClass("/myorders")}>Đơn hàng</Link>
                             <Link to="/myprofile" className={navClass("/myprofile")}>Tài khoản</Link>
+                            <Link to="/profile/addresses" className={navClass("/profile/addresses")}>Sổ địa chỉ</Link>
                         </>
                     )}
                 </nav>
