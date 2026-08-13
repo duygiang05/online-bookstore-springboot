@@ -42,7 +42,6 @@ function HomePage() {
         <div className="page-container">
             <h1 className="page-title">Khám phá sách</h1>
             <p className="page-subtitle">Tuyển chọn những cuốn sách hay nhất dành cho bạn</p>
-            <SearchBook />
             <div className="book-grid">
                 {array?.content?.map(book => (
                     <BookCard book={book} key={book.id} label={"home"} />

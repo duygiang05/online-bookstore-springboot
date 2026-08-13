@@ -18,30 +18,27 @@ public class UserAddressController {
 
     // Lấy danh sách địa chỉ
     @GetMapping
-    public ApiResponse<List<UserAddressResponse>> getMyAddresses(@RequestHeader(value = "userId", required = false, defaultValue = "1") Integer userId) {
-        return ApiResponse.success(addressService.getUserAddresses(userId));
+    public ApiResponse<List<UserAddressResponse>> getMyAddresses() {
+        return ApiResponse.success(addressService.getUserAddresses());
     }
 
     // Thêm địa chỉ mới
     @PostMapping
-    public ApiResponse<UserAddressResponse> createAddress(@RequestBody UserAddressRequest request,
-                                                          @RequestHeader(value = "userId", required = false, defaultValue = "1") Integer userId) {
-        return ApiResponse.success(addressService.createAddress(userId, request));
+    public ApiResponse<UserAddressResponse> createAddress(@RequestBody UserAddressRequest request) {
+        return ApiResponse.success(addressService.createAddress(request));
     }
 
     // Đặt địa chỉ làm mặc định
-    @PatchMapping("/{id}/set-default")
-    public ApiResponse<Void> setDefault(@PathVariable Integer id,
-                                        @RequestHeader(value = "userId", required = false, defaultValue = "1") Integer userId) {
-        addressService.setDefaultAddress(userId, id);
+    @PatchMapping("/{addressId}/set-default")
+    public ApiResponse<Void> setDefault(@PathVariable Integer addressId) {
+        addressService.setDefaultAddress(addressId);
         return ApiResponse.success(null);
     }
 
     // Xóa địa chỉ
-    @DeleteMapping("/{id}")
-    public ApiResponse<Void> deleteAddress(@PathVariable Integer id,
-                                           @RequestHeader(value = "userId", required = false, defaultValue = "1") Integer userId) {
-        addressService.deleteAddress(userId, id);
+    @DeleteMapping("/{addressId}")
+    public ApiResponse<Void> deleteAddress(@PathVariable Integer addressId) {
+        addressService.deleteAddress(addressId);
         return ApiResponse.success(null);
     }
 }

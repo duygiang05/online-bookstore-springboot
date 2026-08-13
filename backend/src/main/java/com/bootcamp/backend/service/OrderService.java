@@ -4,6 +4,7 @@ import com.bootcamp.backend.dto.request.CheckoutItemRequest;
 import com.bootcamp.backend.dto.request.CheckoutRequest;
 import com.bootcamp.backend.dto.response.OrderItemResponse;
 import com.bootcamp.backend.dto.response.OrderResponse;
+import com.bootcamp.backend.dto.response.OrderSummaryResponse;
 import com.bootcamp.backend.entity.*;
 import com.bootcamp.backend.exception.AppException;
 import com.bootcamp.backend.exception.ErrorCode;
@@ -72,8 +73,26 @@ public class OrderService {
                 .toList();
     }
 
+    //UPDATE STATUS (ADMIN)
+    public OrderResponse updateStatus(Integer id, OrderStatus status){
+
+        Order order = findOrder(id);
+
+        if(!isValidStatusTransition(order.getStatus(), status)){
+            throw new AppException(ErrorCode.INVALID_ORDER_STATUS);
+        }
+
+        order.setStatus(status);
+
+        orderRepository.save(order);
+
+        return toResponse(order);
+
+    }
+
     //================ USER ===================
 
+    //GET ORDER DETAIL
     public OrderResponse getOrderDetails(Integer orderId){
 
         User user = currentUserService.getCurrentUser();
@@ -87,6 +106,7 @@ public class OrderService {
         return toResponse(order);
     }
 
+    //GET ALL ORDER
     public List<OrderResponse> getAllMyOrders(){
 
         User user = currentUserService.getCurrentUser();
@@ -95,6 +115,39 @@ public class OrderService {
                 .stream()
                 .map(this::toResponse)
                 .toList();
+    }
+
+    //GET SUMMARY
+    @Transactional(readOnly = true)
+    public OrderSummaryResponse getOrderSummary() {
+
+        User user = currentUserService.getCurrentUser();
+
+        Object[] queryResult = orderRepository.getOrderSummaryByUserId(user.getId());
+
+        if (queryResult == null || queryResult.length == 0) {
+            return new OrderSummaryResponse(0, BigDecimal.ZERO);
+        }
+
+        Object[] row;
+        if (queryResult[0] instanceof Object[]) {
+            row = (Object[]) queryResult[0];
+        } else {
+            row = queryResult;
+        }
+
+        Integer totalOrders = (row[0] != null) ? ((Number) row[0]).intValue() : 0;
+
+        BigDecimal totalSpent = BigDecimal.ZERO;
+        if (row[1] != null) {
+            if (row[1] instanceof BigDecimal) {
+                totalSpent = (BigDecimal) row[1];
+            } else if (row[1] instanceof Number) {
+                totalSpent = BigDecimal.valueOf(((Number) row[1]).doubleValue());
+            }
+        }
+
+        return new OrderSummaryResponse(totalOrders, totalSpent);
     }
 
     //================ CHECKOUT ===================
@@ -171,20 +224,4 @@ public class OrderService {
         return toResponse(order);
     }
 
-    //UPDATE STATUS (ADMIN)
-    public OrderResponse updateStatus(Integer id, OrderStatus status){
-
-        Order order = findOrder(id);
-
-        if(!isValidStatusTransition(order.getStatus(), status)){
-            throw new AppException(ErrorCode.INVALID_ORDER_STATUS);
-        }
-
-        order.setStatus(status);
-
-        orderRepository.save(order);
-
-        return toResponse(order);
-
-    }
 }

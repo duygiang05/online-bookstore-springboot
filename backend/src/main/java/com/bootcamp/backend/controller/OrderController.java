@@ -3,6 +3,7 @@ package com.bootcamp.backend.controller;
 import com.bootcamp.backend.dto.request.CheckoutRequest;
 import com.bootcamp.backend.dto.response.ApiResponse;
 import com.bootcamp.backend.dto.response.OrderResponse;
+import com.bootcamp.backend.dto.response.OrderSummaryResponse;
 import com.bootcamp.backend.service.OrderService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +31,13 @@ public class OrderController {
     @PreAuthorize("isAuthenticated()")
     public ApiResponse<OrderResponse> getOrderDetails(@PathVariable Integer id) {
         return ApiResponse.success(service.getOrderDetails(id));
+    }
+
+    //GET SUMMARY
+    @GetMapping("/summary")
+    @PreAuthorize("isAuthenticated()")
+    public ApiResponse<OrderSummaryResponse> getOrderSummary() {
+        return ApiResponse.success(service.getOrderSummary());
     }
 
     // CHECKOUT

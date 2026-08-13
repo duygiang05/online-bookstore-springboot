@@ -25,17 +25,18 @@ public class UserAddressService {
 
 
     // 1. Lấy danh sách địa chỉ của User
-    public List<UserAddressResponse> getUserAddresses(Integer userId) {
-        List<UserAddress> addresses = addressRepository.findByUserIdOrderByIdDesc(userId);
+    public List<UserAddressResponse> getUserAddresses() {
+        User user = currentUserService.getCurrentUser();
+        List<UserAddress> addresses = addressRepository.findByUserIdOrderByIdDesc(user.getId());
         return addressMapper.toResponseList(addresses);
     }
 
     // 2. Tạo địa chỉ mới
     @Transactional
-    public UserAddressResponse createAddress(Integer userId, UserAddressRequest request) {
+    public UserAddressResponse createAddress(UserAddressRequest request) {
         User user = currentUserService.getCurrentUser();
 
-        List<UserAddress> existingAddresses = addressRepository.findByUserIdOrderByIdDesc(userId);
+        List<UserAddress> existingAddresses = addressRepository.findByUserIdOrderByIdDesc(user.getId());
 
         UserAddress address = addressMapper.toEntity(request);
 
@@ -43,7 +44,7 @@ public class UserAddressService {
         if (existingAddresses.isEmpty()) {
             address.setDefault(true);
         } else if (address.isDefault()) {
-            addressRepository.unsetDefaultForUser(userId);
+            addressRepository.unsetDefaultForUser(user.getId());
         }
 
         address.setUser(user);
@@ -53,26 +54,30 @@ public class UserAddressService {
 
     // 3. Đặt làm địa chỉ mặc định
     @Transactional
-    public void setDefaultAddress(Integer userId, Integer addressId) {
+    public void setDefaultAddress(Integer addressId) {
+        User user = currentUserService.getCurrentUser();
+
         UserAddress address = addressRepository.findById(addressId)
                 .orElseThrow(() -> new AppException(ErrorCode.ADDRESS_NOT_FOUND));
 
-        if (!address.getUser().getId().equals(userId)) {
+        if (!address.getUser().getId().equals(user.getId())) {
             throw new AppException(ErrorCode.UNAUTHORIZED_ADDRESS_ACCESS);
         }
 
-        addressRepository.unsetDefaultForUser(userId);
+        addressRepository.unsetDefaultForUser(user.getId());
         address.setDefault(true);
         addressRepository.save(address);
     }
 
     // 4. Xóa địa chỉ
     @Transactional
-    public void deleteAddress(Integer userId, Integer addressId) {
+    public void deleteAddress(Integer addressId) {
+        User user = currentUserService.getCurrentUser();
+
         UserAddress address = addressRepository.findById(addressId)
                 .orElseThrow(() -> new AppException(ErrorCode.ADDRESS_NOT_FOUND));
 
-        if (!address.getUser().getId().equals(userId)) {
+        if (!address.getUser().getId().equals(user.getId())) {
             throw new AppException(ErrorCode.UNAUTHORIZED_ADDRESS_ACCESS);
         }
 
@@ -81,7 +86,7 @@ public class UserAddressService {
 
         // Nếu vừa xóa địa chỉ mặc định -> Tự gán địa chỉ mới nhất làm mặc định
         if (wasDefault) {
-            List<UserAddress> remaining = addressRepository.findByUserIdOrderByIdDesc(userId);
+            List<UserAddress> remaining = addressRepository.findByUserIdOrderByIdDesc(user.getId());
             if (!remaining.isEmpty()) {
                 remaining.get(0).setDefault(true);
                 addressRepository.save(remaining.get(0));

@@ -6,6 +6,7 @@ import ProtectedRoute from "./components/layout/ProtectedRoute.jsx";
 import UserLayout from "./components/layout/UserLayout.jsx";
 import AdminLayout from "./components/layout/AdminLayout.jsx";
 import AuthLayout from "./components/layout/AuthLayout.jsx";
+import AccountLayout from "./components/layout/AccountLayout.jsx"; // <-- 1. Import thêm AccountLayout
 
 import HomePage from "./pages/home/HomePage.jsx";
 import LoginPage from "./pages/auth/LoginPage.jsx";
@@ -29,49 +30,60 @@ import AdminBooksPage from "./pages/admin/AdminBooksPage.jsx";
 import AdminPublisherPage from "./pages/admin/AdminPublisherPage.jsx";
 import AdminPromotionsPage from "./pages/admin/AdminPromotionsPage.jsx";
 import AddressManagement from "./pages/profile/AddressManagement.jsx";
+import LoyaltyPage from "./pages/loyalty/LoyaltyPage.jsx";
 
 function App() {
     return (
         <AuthProvider>
             <ToastProvider>
-            <ModalProvider>
-            <Routes>
-                <Route element={<AuthLayout />}>
-                    <Route path="/login" element={<LoginPage />} />
-                    <Route path="/register" element={<RegisterPage />} />
-                </Route>
+                <ModalProvider>
+                    <Routes>
+                        {/* Auth Routes */}
+                        <Route element={<AuthLayout />}>
+                            <Route path="/login" element={<LoginPage />} />
+                            <Route path="/register" element={<RegisterPage />} />
+                        </Route>
 
-                <Route element={<UserLayout />}>
-                    <Route path="/" element={<HomePage />} />
-                    <Route path="/books/:id" element={<BookDetailPage />} />
-                    <Route path="/search" element={<SearchResultPage />} />
+                        {/* User Routes (Sử dụng UserLayout cho Header/Footer chung) */}
+                        <Route element={<UserLayout />}>
+                            <Route path="/" element={<HomePage />} />
+                            <Route path="/books/:id" element={<BookDetailPage />} />
+                            <Route path="/search" element={<SearchResultPage />} />
 
-                    <Route element={<ProtectedRoute />}>
-                        <Route path="/cart" element={<CartPage />} />
-                        <Route path="/checkout" element={<CheckoutPage />} />
-                        <Route path="/favorite" element={<FavoritePage />} />
-                        <Route path="/myorders" element={<MyOrdersPage />} />
-                        <Route path="/myorders/details" element={<OrderDetailPage />} />
-                        <Route path="/myprofile" element={<MyProfilePage />} />
-                        <Route path="/profile/addresses" element={<AddressManagement />} />
-                    </Route>
-                </Route>
+                            {/* Các route yêu cầu đăng nhập */}
+                            <Route element={<ProtectedRoute />}>
+                                {/* Trang mua sắm độc lập */}
+                                <Route path="/cart" element={<CartPage />} />
+                                <Route path="/checkout" element={<CheckoutPage />} />
 
-                <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
-                    <Route element={<AdminLayout />}>
-                        <Route path="/admin" element={<DashboardPage />} />
-                        <Route path="/admin/users" element={<AdminUsersPage />} />
-                        <Route path="/admin/categories" element={<AdminCategoryPage />} />
-                        <Route path="/admin/authors" element={<AdminAuthorsPage />} />
-                        <Route path="/admin/orders" element={<AdminOrdersPage />} />
-                        <Route path="/admin/orders/:id" element={<AdminOrderDetailPage />} />
-                        <Route path="/admin/books" element={<AdminBooksPage />} />
-                        <Route path="/admin/publishers" element={<AdminPublisherPage />} />
-                        <Route path="/admin/promotions" element={<AdminPromotionsPage />} />
-                    </Route>
-                </Route>
-            </Routes>
-            </ModalProvider>
+                                {/* Cụm trang Tài khoản cá nhân (Được bọc trong AccountLayout có Sidebar trái) */}
+                                <Route element={<AccountLayout />}>
+                                    <Route path="/myprofile" element={<MyProfilePage />} />
+                                    <Route path="/myorders" element={<MyOrdersPage />} />
+                                    <Route path="/myorders/details" element={<OrderDetailPage />} />
+                                    <Route path="/favorite" element={<FavoritePage />} />
+                                    <Route path="/profile/addresses" element={<AddressManagement />} />
+                                    <Route path="/loyalty" element={<LoyaltyPage />} />
+                                </Route>
+                            </Route>
+                        </Route>
+
+                        {/* Admin Routes */}
+                        <Route element={<ProtectedRoute allowedRoles={['ADMIN']} />}>
+                            <Route element={<AdminLayout />}>
+                                <Route path="/admin" element={<DashboardPage />} />
+                                <Route path="/admin/users" element={<AdminUsersPage />} />
+                                <Route path="/admin/categories" element={<AdminCategoryPage />} />
+                                <Route path="/admin/authors" element={<AdminAuthorsPage />} />
+                                <Route path="/admin/orders" element={<AdminOrdersPage />} />
+                                <Route path="/admin/orders/:id" element={<AdminOrderDetailPage />} />
+                                <Route path="/admin/books" element={<AdminBooksPage />} />
+                                <Route path="/admin/publishers" element={<AdminPublisherPage />} />
+                                <Route path="/admin/promotions" element={<AdminPromotionsPage />} />
+                            </Route>
+                        </Route>
+                    </Routes>
+                </ModalProvider>
             </ToastProvider>
         </AuthProvider>
     );

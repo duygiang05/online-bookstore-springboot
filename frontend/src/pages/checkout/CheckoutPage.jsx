@@ -10,43 +10,173 @@ function CheckoutPage() {
     const [order, setOrder] = useState(null);
     const [loading, setLoading] = useState(false);
 
+    // Thông tin nhận hàng
     const [receiverName, setReceiverName] = useState("");
     const [receiverPhone, setReceiverPhone] = useState("");
     const [shippingAddress, setShippingAddress] = useState("");
+    const [selectedAddressId, setSelectedAddressId] = useState(null);
     const [error, setError] = useState("");
+
+    // State quản lý Sổ địa chỉ
+    const [userAddresses, setUserAddresses] = useState([]);
+    const [isChangeAddressModalOpen, setIsChangeAddressModalOpen] = useState(false);
+
+    // State quản lý Modal Thêm Địa Chỉ Mới 2 Cấp ngay tại Checkout
+    const [isAddAddressModalOpen, setIsAddAddressModalOpen] = useState(false);
+    const [provinces, setProvinces] = useState([]);
+    const [wards, setWards] = useState([]);
+    const [loadingWards, setLoadingWards] = useState(false);
+    const [submittingAddress, setSubmittingAddress] = useState(false);
+
+    const [newAddressForm, setNewAddressForm] = useState({
+        receiverName: "",
+        phone: "",
+        streetAddress: "",
+        provinceCode: "",
+        city: "",
+        wardCode: "",
+        ward: "",
+        isDefault: false
+    });
 
     const location = useLocation();
     const navigate = useNavigate();
     const rawCartItems = location.state?.cartitems || [];
 
-    // Tính tổng tiền đơn hàng trực tiếp
+    // Tính tổng tiền đơn hàng
     const totalAmount = rawCartItems.reduce((sum, item) => sum + ((item.price ?? 0) * item.quantity), 0);
 
-    // TỰ ĐỘNG PRE-FILL THÔNG TIN TỪ /myprofile
-    useEffect(() => {
-        // Nếu vào trang này mà không có sản phẩm nào được truyền qua, đá về trang giỏ hàng
-        if (rawCartItems.length === 0 && !order) {
-            navigate("/cart");
-            return;
-        }
+    // TẢI SỔ ĐỊA CHỈ & THÔNG TIN USER
+    const fetchCheckoutData = async () => {
+        try {
+            // 1. Tải sổ địa chỉ đã lưu
+            const addrRes = await apiRequest("/user/addresses");
+            const addrData = addrRes?.result ?? addrRes;
+            const addressList = Array.isArray(addrData) ? addrData : [];
+            setUserAddresses(addressList);
 
-        const fetchCurrentUser = async () => {
-            try {
-                const res = await apiRequest("/myprofile");
-                const userData = res?.result ?? res;
-
+            if (addressList.length > 0) {
+                // Ưu tiên chọn địa chỉ Mặc định (isDefault = true), nếu không chọn cái đầu tiên
+                const defaultAddr = addressList.find(a => a.isDefault) || addressList[0];
+                applyAddressToForm(defaultAddr);
+            } else {
+                // Nếu chưa lưu địa chỉ nào -> Lấy thông tinProfile tạm điền tên + sĐT
+                const profileRes = await apiRequest("/myprofile");
+                const userData = profileRes?.result ?? profileRes;
                 if (userData) {
                     setReceiverName(userData.fullName || userData.username || "");
                     setReceiverPhone(userData.phone || "");
                 }
-            } catch (err) {
-                console.warn("Không lấy được thông tin người dùng tự động:", err);
             }
-        };
+        } catch (err) {
+            console.warn("Không lấy được thông tin sổ địa chỉ:", err);
+        }
+    };
 
-        fetchCurrentUser();
+    useEffect(() => {
+        if (rawCartItems.length === 0 && !order) {
+            navigate("/cart");
+            return;
+        }
+        fetchCheckoutData();
     }, [rawCartItems, order, navigate]);
 
+    // Gán thông tin địa chỉ chọn vào Form Thanh Toán
+    const applyAddressToForm = (addr) => {
+        setSelectedAddressId(addr.id);
+        setReceiverName(addr.receiverName || "");
+        setReceiverPhone(addr.phone || "");
+
+        // Ghép chuỗi địa chỉ đầy đủ 2 cấp
+        const fullAddr = [addr.streetAddress, addr.ward, addr.city].filter(Boolean).join(", ");
+        setShippingAddress(fullAddr);
+    };
+
+    // Tải Tỉnh/Thành khi mở Modal Thêm mới
+    const fetchProvinces = async () => {
+        try {
+            const res = await apiRequest("/locations/provinces");
+            const data = res?.result ?? res;
+            setProvinces(Array.isArray(data) ? data : []);
+        } catch (err) {
+            console.error("Fetch provinces error", err);
+        }
+    };
+
+    const handleOpenAddAddressModal = () => {
+        setNewAddressForm({
+            receiverName: receiverName || "",
+            phone: receiverPhone || "",
+            streetAddress: "",
+            provinceCode: "",
+            city: "",
+            wardCode: "",
+            ward: "",
+            isDefault: userAddresses.length === 0
+        });
+        setWards([]);
+        fetchProvinces();
+        setIsChangeAddressModalOpen(false);
+        setIsAddAddressModalOpen(true);
+    };
+
+    // CHỌN TỈNH -> LẤY PHƯỜNG/XÃ (2 CẤP)
+    const handleProvinceChange = async (e) => {
+        const pCode = e.target.value;
+        const pName = e.target.options[e.target.selectedIndex].text;
+
+        setNewAddressForm(prev => ({
+            ...prev,
+            provinceCode: pCode,
+            city: pName,
+            wardCode: "",
+            ward: ""
+        }));
+        setWards([]);
+
+        if (!pCode) return;
+
+        try {
+            setLoadingWards(true);
+            const res = await apiRequest(`/locations/provinces/${pCode}/wards`);
+            const data = res?.result ?? res;
+            setWards(Array.isArray(data) ? data : []);
+        } catch (err) {
+            console.error("Fetch wards error", err);
+        } finally {
+            setLoadingWards(false);
+        }
+    };
+
+    // Lưu địa chỉ mới tạo từ Modal
+    const handleSaveNewAddress = async (e) => {
+        e.preventDefault();
+        if (!newAddressForm.city || !newAddressForm.ward) {
+            setError("Vui lòng chọn Tỉnh/Thành phố và Phường/Xã!");
+            return;
+        }
+
+        try {
+            setSubmittingAddress(true);
+            const res = await apiRequest("/user/addresses", {
+                method: "POST",
+                body: JSON.stringify(newAddressForm)
+            });
+            const createdAddr = res?.result ?? res;
+
+            setIsAddAddressModalOpen(false);
+            await fetchCheckoutData(); // Tải lại danh sách
+            if (createdAddr?.id) {
+                applyAddressToForm(createdAddr);
+            }
+        } catch (err) {
+            setError(err.message || "Lỗi khi lưu địa chỉ mới.");
+        } finally {
+            setSubmittingAddress(false);
+        }
+    };
+
+    // Đặt hàng
     const handlePlaceOrder = async (e) => {
         e.preventDefault();
         if (rawCartItems.length === 0) return;
@@ -97,7 +227,7 @@ function CheckoutPage() {
             <h1 className="page-title" style={{ marginBottom: 24 }}>Thanh toán đơn hàng</h1>
 
             {order?.id ? (
-                /* GIAO DIỆN KHI ĐẶT HÀNG THÀNH CÔNG */
+                /* GIAO DIỆN ĐẶT HÀNG THÀNH CÔNG */
                 <div className="success-message" style={{ textAlign: "center", maxWidth: 540, margin: "0 auto" }}>
                     <div style={{ fontSize: 48, marginBottom: 12 }}>🎉</div>
                     <h2 style={{ marginBottom: 20, fontSize: "1.5rem", fontWeight: 600 }}>
@@ -126,15 +256,25 @@ function CheckoutPage() {
                     </div>
                 </div>
             ) : (
-                /* BỐ CỤC 2 CỘT: FORM THÔNG TIN (BÊN TRÁI) & TÓM TẮT SẢN PHẨM (BÊN PHẢI) */
+                /* BỐ CỤC 2 CỘT */
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 420px", gap: 28, alignItems: "start" }}>
 
                     {/* CỘT 1: FORM NHẬP THÔNG TIN GIAO HÀNG */}
                     <div className="card" style={{ padding: 28 }}>
-                        <h2 className="section-title" style={{ marginBottom: 8, fontSize: "1.1rem" }}>Thông tin nhận hàng</h2>
-                        <p style={{ color: "inherit", opacity: 0.7, fontSize: 13, marginBottom: 20 }}>
-                            Thông tin tài khoản đã được tự động điền. Bạn có thể chỉnh sửa lại tên hoặc số điện thoại người nhận nếu cần.
-                        </p>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+                            <h2 className="section-title" style={{ margin: 0, fontSize: "1.1rem" }}>📍 Địa chỉ nhận hàng</h2>
+
+                            {userAddresses.length > 0 && (
+                                <button
+                                    type="button"
+                                    className="btn btn-outline btn-sm"
+                                    onClick={() => setIsChangeAddressModalOpen(true)}
+                                    style={{ fontSize: "0.85rem" }}
+                                >
+                                    Thay đổi địa chỉ
+                                </button>
+                            )}
+                        </div>
 
                         {error && <div className="error-message" style={{ marginBottom: 16 }}>{error}</div>}
 
@@ -163,16 +303,24 @@ function CheckoutPage() {
                                 />
                             </div>
 
-                            <div className="form-group" style={{ marginBottom: 24 }}>
-                                <label className="form-label">Địa chỉ giao hàng *</label>
+                            <div className="form-group" style={{ marginBottom: 20 }}>
+                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                                    <label className="form-label">Địa chỉ giao hàng chi tiết *</label>
+                                    <button
+                                        type="button"
+                                        style={{ border: "none", background: "none", color: "#2563eb", cursor: "pointer", fontSize: "0.825rem", padding: 0 }}
+                                        onClick={handleOpenAddAddressModal}
+                                    >
+                                        + Tạo địa chỉ 2 cấp mới
+                                    </button>
+                                </div>
                                 <textarea
                                     rows="3"
                                     className="form-input"
-                                    placeholder="Số nhà, tên đường, phường/xã, quận/huyện..."
+                                    placeholder="Số nhà, tên đường, phường/xã, tỉnh/thành..."
                                     value={shippingAddress}
                                     onChange={(e) => setShippingAddress(e.target.value)}
                                     required
-                                    autoFocus
                                     style={{ resize: "vertical", minHeight: 80 }}
                                 />
                             </div>
@@ -200,16 +348,10 @@ function CheckoutPage() {
                             Đơn hàng của bạn ({rawCartItems.length} sản phẩm)
                         </h2>
 
-                        {/* Danh sách sản phẩm trong đơn */}
                         <div style={{ display: "flex", flexDirection: "column", gap: 16, maxHeight: 320, overflowY: "auto", marginBottom: 20, paddingRight: 6 }}>
                             {rawCartItems.map((item, idx) => {
-                                // 1. Giá bán thực tế lúc mua
                                 const actualPrice = item.price ?? item.currentPrice ?? 0;
-
-                                // 2. Giá gốc
                                 const originalPrice = item.originalPrice ?? actualPrice;
-
-                                // Có giảm giá nếu giá gốc lớn hơn giá bán thực tế
                                 const hasDiscount = originalPrice > actualPrice && actualPrice > 0;
 
                                 return (
@@ -229,7 +371,6 @@ function CheckoutPage() {
                                                 Số lượng: <strong>{item.quantity}</strong>
                                             </div>
 
-                                            {/* CHỈ HIỂN THỊ GIÁ BÁN HIỆN TẠI VÀ GẠCH NGANG GIÁ GỐC (BỎ BADGE -%) */}
                                             <div style={{ marginTop: 4 }}>
                                                 {hasDiscount ? (
                                                     <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
@@ -252,7 +393,6 @@ function CheckoutPage() {
                             })}
                         </div>
 
-                        {/* Tổng cộng chi phí */}
                         <div style={{ borderTop: "1px solid rgba(0,0,0,0.1)", paddingTop: 16 }}>
                             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10, fontSize: "0.9rem" }}>
                                 <span style={{ opacity: 0.8 }}>Tạm tính:</span>
@@ -263,7 +403,6 @@ function CheckoutPage() {
                                 <span style={{ fontWeight: 600, color: "#16a34a" }}>Miễn phí</span>
                             </div>
 
-                            {/* HÀNG TỔNG THANH TOÁN */}
                             <div
                                 style={{
                                     display: "flex",
@@ -295,6 +434,159 @@ function CheckoutPage() {
                         </div>
                     </div>
 
+                </div>
+            )}
+
+            {/* MODAL 1: CHỌN NHANH ĐỊA CHỈ ĐÃ LƯU */}
+            {isChangeAddressModalOpen && (
+                <div className="modal-overlay" onClick={() => setIsChangeAddressModalOpen(false)}>
+                    <div className="modal-box" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 540 }}>
+                        <div className="modal-header">
+                            <h3 style={{ margin: 0 }}>Chọn địa chỉ nhận hàng</h3>
+                        </div>
+
+                        <div className="modal-body" style={{ display: "flex", flexDirection: "column", gap: 12, padding: "16px 24px" }}>
+                            {userAddresses.map((addr) => {
+                                const isSelected = selectedAddressId === addr.id;
+                                const fullAddr = [addr.streetAddress, addr.ward, addr.city].filter(Boolean).join(", ");
+
+                                return (
+                                    <div
+                                        key={addr.id}
+                                        onClick={() => {
+                                            applyAddressToForm(addr);
+                                            setIsChangeAddressModalOpen(false);
+                                        }}
+                                        style={{
+                                            border: isSelected ? "2px solid #2563eb" : "1px solid #e2e8f0",
+                                            borderRadius: 8,
+                                            padding: 14,
+                                            background: isSelected ? "#eff6ff" : "#fff",
+                                            cursor: "pointer",
+                                            transition: "all 0.15s ease"
+                                        }}
+                                    >
+                                        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                                            <strong style={{ fontSize: "0.95rem", color: "#1e293b" }}>{addr.receiverName}</strong>
+                                            <span style={{ color: "#64748b", fontSize: "0.85rem" }}>({addr.phone})</span>
+                                            {addr.isDefault && (
+                                                <span style={{ background: "#2563eb", color: "#fff", fontSize: "0.7rem", padding: "1px 8px", borderRadius: 10, fontWeight: 600 }}>
+                                                    Mặc định
+                                                </span>
+                                            )}
+                                        </div>
+                                        <p style={{ margin: 0, color: "#475569", fontSize: "0.875rem" }}>{fullAddr}</p>
+                                    </div>
+                                );
+                            })}
+                        </div>
+
+                        <div className="modal-footer" style={{ padding: "12px 24px", display: "flex", justifyContent: "space-between" }}>
+                            <button type="button" className="btn btn-outline btn-sm" onClick={handleOpenAddAddressModal}>
+                                + Thêm địa chỉ mới
+                            </button>
+                            <button type="button" className="btn btn-primary btn-sm" onClick={() => setIsChangeAddressModalOpen(false)}>
+                                Đóng
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* MODAL 2: THÊM ĐỊA CHỈ MỚI 2 CẤP TRỰC TIẾP */}
+            {isAddAddressModalOpen && (
+                <div className="modal-overlay" onClick={() => setIsAddAddressModalOpen(false)}>
+                    <div className="modal-box" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 520 }}>
+                        <div className="modal-header">
+                            <h3 style={{ margin: 0 }}>Thêm địa chỉ giao hàng 2 cấp</h3>
+                        </div>
+
+                        <form onSubmit={handleSaveNewAddress}>
+                            <div className="modal-body" style={{ display: "flex", flexDirection: "column", gap: 14, padding: "18px 24px" }}>
+                                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                                    <div>
+                                        <label className="form-label">Tên người nhận *</label>
+                                        <input
+                                            type="text"
+                                            className="form-input"
+                                            value={newAddressForm.receiverName}
+                                            onChange={(e) => setNewAddressForm({ ...newAddressForm, receiverName: e.target.value })}
+                                            required
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="form-label">Số điện thoại *</label>
+                                        <input
+                                            type="text"
+                                            className="form-input"
+                                            value={newAddressForm.phone}
+                                            onChange={(e) => setNewAddressForm({ ...newAddressForm, phone: e.target.value })}
+                                            required
+                                        />
+                                    </div>
+                                </div>
+
+                                {/* CHỌN ĐỊA CHỈ 2 CẤP */}
+                                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                                    <div>
+                                        <label className="form-label">Tỉnh / Thành phố *</label>
+                                        <select
+                                            className="form-input"
+                                            value={newAddressForm.provinceCode}
+                                            onChange={handleProvinceChange}
+                                            required
+                                        >
+                                            <option value="" disabled>-- Chọn Tỉnh/Thành --</option>
+                                            {provinces.map((p) => (
+                                                <option key={p.code} value={p.code}>{p.name}</option>
+                                            ))}
+                                        </select>
+                                    </div>
+
+                                    <div>
+                                        <label className="form-label">Phường / Xã / Đặc khu *</label>
+                                        <select
+                                            className="form-input"
+                                            value={newAddressForm.wardCode}
+                                            onChange={(e) => {
+                                                const wCode = e.target.value;
+                                                const wName = e.target.options[e.target.selectedIndex].text;
+                                                setNewAddressForm(prev => ({ ...prev, wardCode: wCode, ward: wName }));
+                                            }}
+                                            disabled={!wards.length || loadingWards}
+                                            required
+                                        >
+                                            <option value="" disabled>
+                                                {loadingWards ? "Đang tải..." : "-- Chọn Phường/Xã --"}
+                                            </option>
+                                            {wards.map((w) => (
+                                                <option key={w.code} value={w.code}>{w.name}</option>
+                                            ))}
+                                        </select>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label className="form-label">Số nhà, tên đường *</label>
+                                    <input
+                                        type="text"
+                                        className="form-input"
+                                        placeholder="VD: Số 123 Nguyễn Trãi"
+                                        value={newAddressForm.streetAddress}
+                                        onChange={(e) => setNewAddressForm({ ...newAddressForm, streetAddress: e.target.value })}
+                                        required
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="modal-footer" style={{ padding: "14px 24px", display: "flex", justifyContent: "flex-end", gap: 10 }}>
+                                <button type="button" className="btn btn-outline" onClick={() => setIsAddAddressModalOpen(false)}>Hủy</button>
+                                <button type="submit" className="btn btn-primary" disabled={submittingAddress}>
+                                    {submittingAddress ? "Đang lưu..." : "Dùng địa chỉ này"}
+                                </button>
+                            </div>
+                        </form>
+                    </div>
                 </div>
             )}
         </div>

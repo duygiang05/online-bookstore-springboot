@@ -13,24 +13,17 @@ function SearchBook() {
     }
 
     return (
-        <div
-            className="search-bar"
+        <form
+            onSubmit={chuyenhuong}
             style={{
-                maxWidth: 520,
-                margin: "0 auto 20px auto",
-                width: "100%"
+                display: "flex",
+                alignItems: "center",
+                width: "100%",
+                maxWidth: 420,
+                margin: "0 auto"
             }}
         >
-            <form
-                className="search-bar-form"
-                onSubmit={chuyenhuong}
-                style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 8,
-                    width: "100%"
-                }}
-            >
+            <div style={{ display: "flex", width: "100%", position: "relative", alignItems: "center" }}>
                 <input
                     type="text"
                     className="form-input"
@@ -38,29 +31,34 @@ function SearchBook() {
                     value={keyword}
                     onChange={(e) => setKeyword(e.currentTarget.value)}
                     style={{
-                        flex: 1,
-                        padding: "7px 14px",
-                        fontSize: "0.875rem",
-                        height: "38px"
+                        width: "100%",
+                        padding: "6px 40px 6px 14px", // Để dành chỗ bên phải cho nút kính lúp
+                        fontSize: "0.85rem",
+                        height: "36px",
+                        borderRadius: "20px" // Bo tròn thanh thoát
                     }}
                 />
                 <button
                     type="submit"
                     className="btn btn-primary"
+                    title="Tìm kiếm"
                     style={{
-                        whiteSpace: "nowrap",
-                        padding: "0 18px",
-                        height: "38px",
-                        fontSize: "0.875rem",
+                        position: "absolute",
+                        right: "3px",
+                        height: "30px",
+                        width: "34px",
+                        padding: 0,
+                        fontSize: "0.85rem",
+                        borderRadius: "16px",
                         display: "inline-flex",
                         alignItems: "center",
                         justifyContent: "center"
                     }}
                 >
-                    Tìm kiếm
+                    🔍
                 </button>
-            </form>
-        </div>
+            </div>
+        </form>
     );
 }
 
