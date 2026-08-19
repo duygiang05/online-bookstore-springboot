@@ -199,9 +199,6 @@ function SearchResultPage() {
 
     return (
         <div className="page-container">
-            {/* THANH TÌM KIẾM ĐÃ ĐƯỢC THU GỌN HỢP LÝ */}
-            <SearchBook />
-
             <div style={{ display: "grid", gridTemplateColumns: "230px 1fr", gap: 20, alignItems: "start", marginTop: 16 }}>
 
                 {/* CỘT TRÁI: BỘ LỌC CỐ ĐỊNH */}

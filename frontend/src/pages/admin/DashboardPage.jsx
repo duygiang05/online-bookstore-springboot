@@ -38,6 +38,11 @@ function DashboardPage() {
                     <h3>Khuyến mãi</h3>
                     <p>Quản lý đợt giảm giá & Flash Sale</p>
                 </Link>
+
+                <Link to="/admin/vouchers" className="admin-stat-card">
+                    <h3>Vouchers</h3>
+                    <p>Quản lý các vouchers</p>
+                </Link>
             </div>
         </>
     );

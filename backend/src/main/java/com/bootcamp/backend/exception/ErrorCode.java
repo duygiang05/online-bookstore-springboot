@@ -47,6 +47,15 @@ public enum ErrorCode {
     INVALID_PROMOTION_DATE(11003, HttpStatus.BAD_REQUEST, "Start date cannot be after end date"),
     INVALID_DISCOUNT_PERCENT(11004, HttpStatus.BAD_REQUEST, "Discount percentage cannot exceed 100%"),
 
+    // ================= Voucher =================
+    VOUCHER_NOT_FOUND(13001, HttpStatus.NOT_FOUND, "Voucher not found"),
+    VOUCHER_NOT_STARTED(13002, HttpStatus.BAD_REQUEST, "Voucher is not yet active"),
+    VOUCHER_EXPIRED(13003, HttpStatus.BAD_REQUEST, "Voucher has expired"),
+    VOUCHER_OUT_OF_STOCK(13004, HttpStatus.BAD_REQUEST, "Voucher usage limit reached"),
+    ORDER_AMOUNT_NOT_ENOUGH(13005, HttpStatus.BAD_REQUEST, "Order amount does not meet the minimum requirement for this voucher"),
+    VOUCHER_USER_LIMIT_REACHED(13006, HttpStatus.BAD_REQUEST, "You have reached the maximum usage limit for this voucher"),
+    VOUCHER_CODE_EXISTS(13007, HttpStatus.BAD_REQUEST, "Voucher code already exists"),
+
     // ================= Cart =================
     CART_NOT_FOUND(6001, HttpStatus.NOT_FOUND, "Cart not found"),
     CART_ITEM_NOT_FOUND(6002, HttpStatus.NOT_FOUND, "Cart item not found"),
@@ -54,7 +63,7 @@ public enum ErrorCode {
 
     // ================= Favorite =================
     FAVORITE_ALREADY_EXISTS(7001, HttpStatus.BAD_REQUEST, "Book already exists in favorites"),
-    FAVORITE_NOT_FOUND(7001, HttpStatus.NOT_FOUND, "Favorite not found"),
+    FAVORITE_NOT_FOUND(7002, HttpStatus.NOT_FOUND, "Favorite not found"),
 
     // ================= Review =================
     REVIEW_ALREADY_EXISTS(8001, HttpStatus.BAD_REQUEST, "You have already reviewed this book"),
@@ -64,8 +73,6 @@ public enum ErrorCode {
     ORDER_NOT_FOUND(9001, HttpStatus.NOT_FOUND, "Order not found");
 
     private final int code;
-
     private final HttpStatus status;
-
     private final String message;
 }

@@ -8,6 +8,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Getter
@@ -28,4 +29,6 @@ public class CheckoutRequest {
     @NotBlank
     private String shippingAddress;
 
+    private List<String> voucherCodes;
+    private BigDecimal shippingFee = BigDecimal.ZERO;
 }

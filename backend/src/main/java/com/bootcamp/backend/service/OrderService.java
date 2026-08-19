@@ -2,6 +2,8 @@ package com.bootcamp.backend.service;
 
 import com.bootcamp.backend.dto.request.CheckoutItemRequest;
 import com.bootcamp.backend.dto.request.CheckoutRequest;
+import com.bootcamp.backend.dto.request.CheckoutVoucherRequest;
+import com.bootcamp.backend.dto.response.CheckoutVoucherResponse;
 import com.bootcamp.backend.dto.response.OrderItemResponse;
 import com.bootcamp.backend.dto.response.OrderResponse;
 import com.bootcamp.backend.dto.response.OrderSummaryResponse;
@@ -29,18 +31,20 @@ public class OrderService {
     private final CartItemRepository cartItemRepository;
     private final BookRepository bookRepository;
     private final CurrentUserService currentUserService;
+    private final VoucherService voucherService;
+    private final VoucherRepository voucherRepository;
+    private final VoucherUsageRepository voucherUsageRepository;
     private final OrderMapper orderMapper;
     private final OrderItemMapper orderItemMapper;
 
-    //================ PRIVATE ===================
+    //================ PRIVATE HELPER METHODS ===================
 
-    private Order findOrder(Integer id){
+    private Order findOrder(Integer id) {
         return orderRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_FOUND));
     }
 
-    private OrderResponse toResponse(Order order){
-
+    private OrderResponse toResponse(Order order) {
         OrderResponse response = orderMapper.toResponse(order);
 
         List<OrderItemResponse> items = orderItemRepository
@@ -50,65 +54,81 @@ public class OrderService {
                 .toList();
 
         response.setItems(items);
-
         return response;
     }
 
-    private boolean isValidStatusTransition(OrderStatus current, OrderStatus next){
-
-        return switch (current){
+    private boolean isValidStatusTransition(OrderStatus current, OrderStatus next) {
+        return switch (current) {
             case PENDING -> next == OrderStatus.CONFIRMED || next == OrderStatus.CANCELLED;
-            case CONFIRMED -> next == OrderStatus.SHIPPING;
+            case CONFIRMED -> next == OrderStatus.SHIPPING || next == OrderStatus.CANCELLED;
             case SHIPPING -> next == OrderStatus.COMPLETED;
             case COMPLETED, CANCELLED -> false;
         };
     }
+
+    // Hoàn kho và hoàn voucher thông qua bảng trung gian voucher_usages
+    private void handleOrderCancellation(Order order) {
+        // 1. Hoàn lại tồn kho và số lượng đã bán của sách
+        List<OrderItem> items = orderItemRepository.findByOrderId(order.getId());
+        for (OrderItem item : items) {
+            Book book = item.getBook();
+            book.setStock(book.getStock() + item.getQuantity());
+            book.setSold(Math.max(0, book.getSold() - item.getQuantity()));
+            bookRepository.save(book);
+        }
+
+        // 2. Hoàn lại lượt dùng cho toàn bộ voucher gắn với đơn hàng này
+        List<VoucherUsage> usages = voucherUsageRepository.findByOrderId(order.getId());
+        for (VoucherUsage usage : usages) {
+            voucherRepository.decreaseUsedCountById(usage.getVoucherId());
+        }
+    }
+
     //================ ADMIN ===================
 
-    public List<OrderResponse> getAll(){
-
+    public List<OrderResponse> getAll() {
         return orderRepository.findAll()
                 .stream()
                 .map(this::toResponse)
                 .toList();
     }
 
-    //UPDATE STATUS (ADMIN)
-    public OrderResponse updateStatus(Integer id, OrderStatus status){
-
+    // UPDATE STATUS (ADMIN)
+    @Transactional
+    public OrderResponse updateStatus(Integer id, OrderStatus status) {
         Order order = findOrder(id);
 
-        if(!isValidStatusTransition(order.getStatus(), status)){
+        if (!isValidStatusTransition(order.getStatus(), status)) {
             throw new AppException(ErrorCode.INVALID_ORDER_STATUS);
         }
 
-        order.setStatus(status);
+        // Nếu chuyển trạng thái sang CANCELLED thì thực hiện hoàn kho và hoàn voucher
+        if (status == OrderStatus.CANCELLED) {
+            handleOrderCancellation(order);
+        }
 
+        order.setStatus(status);
         orderRepository.save(order);
 
         return toResponse(order);
-
     }
 
     //================ USER ===================
 
-    //GET ORDER DETAIL
-    public OrderResponse getOrderDetails(Integer orderId){
-
+    // GET ORDER DETAIL
+    public OrderResponse getOrderDetails(Integer orderId) {
         User user = currentUserService.getCurrentUser();
-
         Order order = findOrder(orderId);
 
-        if(!"ADMIN".equalsIgnoreCase(user.getRole()) && !order.getUser().getId().equals(user.getId())){
+        if (!"ADMIN".equalsIgnoreCase(user.getRole()) && !order.getUser().getId().equals(user.getId())) {
             throw new AppException(ErrorCode.FORBIDDEN);
         }
 
         return toResponse(order);
     }
 
-    //GET ALL ORDER
-    public List<OrderResponse> getAllMyOrders(){
-
+    // GET ALL ORDER
+    public List<OrderResponse> getAllMyOrders() {
         User user = currentUserService.getCurrentUser();
 
         return orderRepository.findByUserId(user.getId())
@@ -117,12 +137,10 @@ public class OrderService {
                 .toList();
     }
 
-    //GET SUMMARY
+    // GET SUMMARY
     @Transactional(readOnly = true)
     public OrderSummaryResponse getOrderSummary() {
-
         User user = currentUserService.getCurrentUser();
-
         Object[] queryResult = orderRepository.getOrderSummaryByUserId(user.getId());
 
         if (queryResult == null || queryResult.length == 0) {
@@ -153,75 +171,93 @@ public class OrderService {
     //================ CHECKOUT ===================
 
     @Transactional
-    public OrderResponse checkout(CheckoutRequest request){
-
+    public OrderResponse checkout(CheckoutRequest request) {
         User user = currentUserService.getCurrentUser();
 
-        Map<CartItem,Integer> validCartItems = new HashMap<>();
+        Map<CartItem, Integer> validCartItems = new HashMap<>();
+        BigDecimal totalItemsAmount = BigDecimal.ZERO;
 
-        BigDecimal totalAmount = BigDecimal.ZERO;
-
-        for(CheckoutItemRequest item : request.getItems()){
-
+        // 1. Validate giỏ hàng, tồn kho và tính tổng tiền hàng ban đầu
+        for (CheckoutItemRequest item : request.getItems()) {
             CartItem cartItem = cartItemRepository.findById(item.getCartItemId())
                     .orElseThrow(() -> new AppException(ErrorCode.CART_ITEM_NOT_FOUND));
 
-            if(!cartItem.getCart().getUser().getId().equals(user.getId())){
+            if (!cartItem.getCart().getUser().getId().equals(user.getId())) {
                 throw new AppException(ErrorCode.FORBIDDEN);
             }
 
             Book book = cartItem.getBook();
 
-            if(item.getQuantity() > book.getStock()){
+            if (item.getQuantity() > book.getStock()) {
                 throw new AppException(ErrorCode.OUT_OF_STOCK);
             }
 
             BigDecimal subTotal = book.getCurrentPrice()
                     .multiply(BigDecimal.valueOf(item.getQuantity()));
 
-            totalAmount = totalAmount.add(subTotal);
-            validCartItems.put(cartItem,item.getQuantity());
+            totalItemsAmount = totalItemsAmount.add(subTotal);
+            validCartItems.put(cartItem, item.getQuantity());
         }
 
-        Order order = new Order();
+        // 2. Tính toán Voucher (nếu có truyền danh sách mã)
+        BigDecimal shippingFee = request.getShippingFee() != null ? request.getShippingFee() : BigDecimal.ZERO;
+        BigDecimal finalPaymentAmount = totalItemsAmount.add(shippingFee);
+        List<CheckoutVoucherResponse.VoucherAppliedDetail> appliedVouchers = List.of();
 
+        if (request.getVoucherCodes() != null && !request.getVoucherCodes().isEmpty()) {
+            CheckoutVoucherRequest voucherRequest = new CheckoutVoucherRequest();
+            voucherRequest.setOrderAmount(totalItemsAmount);
+            voucherRequest.setShippingFee(shippingFee);
+            voucherRequest.setVoucherCodes(request.getVoucherCodes());
+
+            CheckoutVoucherResponse voucherCalculation = voucherService.applyCheckoutVouchers(voucherRequest);
+            finalPaymentAmount = voucherCalculation.getTotalPayment();
+            appliedVouchers = voucherCalculation.getAppliedVouchers();
+        }
+
+        // 3. Tạo Entity Order
+        Order order = new Order();
         order.setUser(user);
         order.setStatus(OrderStatus.PENDING);
-        order.setTotalAmount(totalAmount);
-
+        order.setTotalAmount(finalPaymentAmount); // Tổng tiền thực tế khách cần trả sau khi trừ voucher
         order.setReceiverName(request.getReceiverName());
         order.setReceiverPhone(request.getReceiverPhone());
         order.setShippingAddress(request.getShippingAddress());
 
-        orderRepository.save(order);
+        Order savedOrder = orderRepository.save(order);
 
-        for(Map.Entry<CartItem,Integer> entry : validCartItems.entrySet()){
+        // 4. Chính thức trừ lượt dùng Voucher và lưu vết vào bảng VoucherUsage
+        for (CheckoutVoucherResponse.VoucherAppliedDetail applied : appliedVouchers) {
+            voucherService.recordVoucherUsage(
+                    applied.getCode(),
+                    savedOrder.getId(),
+                    applied.getDiscountAmount()
+            );
+        }
 
+        // 5. Lưu từng OrderItem, trừ kho sách, cộng số lượng đã bán, xóa item khỏi giỏ hàng
+        for (Map.Entry<CartItem, Integer> entry : validCartItems.entrySet()) {
             CartItem cartItem = entry.getKey();
-
             Integer quantity = entry.getValue();
-
             Book book = cartItem.getBook();
 
             OrderItem orderItem = new OrderItem();
-
-            orderItem.setOrder(order);
+            orderItem.setOrder(savedOrder);
             orderItem.setBook(book);
             orderItem.setQuantity(quantity);
             orderItem.setPrice(book.getCurrentPrice());
 
             orderItemRepository.save(orderItem);
 
-            // cập nhật tồn kho
+            // Cập nhật tồn kho & số lượng đã bán
             book.setStock(book.getStock() - quantity);
-            //cập nhật đã bán
             book.setSold(book.getSold() + quantity);
+            bookRepository.save(book);
 
-            // cập nhật giỏ hàng
+            // Xóa khỏi giỏ hàng
             cartItemRepository.delete(cartItem);
         }
 
-        return toResponse(order);
+        return toResponse(savedOrder);
     }
-
 }

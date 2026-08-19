@@ -177,3 +177,198 @@
     align-items: center;
     gap: 8px;
 }
+
+/* ======================================================== */
+/* FIX MODAL OVERLAY & POPUP NỔI LÊN MÀN HÌNH               */
+/* ======================================================== */
+.voucher-modal-overlay {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    background-color: rgba(15, 23, 42, 0.6) !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    z-index: 9999 !important;
+    backdrop-filter: blur(3px);
+    padding: 16px;
+    box-sizing: border-box;
+}
+
+.voucher-modal-content {
+    background: #ffffff !important;
+    width: 100% !important;
+    max-width: 540px !important;
+    border-radius: 16px !important;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 8px 10px -6px rgba(0, 0, 0, 0.1) !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+    max-height: 85vh !important;
+    animation: modalScaleUp 0.2s ease-out;
+}
+
+@keyframes modalScaleUp {
+    from { opacity: 0; transform: scale(0.95); }
+    to { opacity: 1; transform: scale(1); }
+}
+
+.voucher-modal-header {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    padding: 16px 20px !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+    background: #ffffff !important;
+}
+
+.close-btn {
+    background: #f1f5f9 !important;
+    border: none !important;
+    font-size: 16px !important;
+    color: #64748b !important;
+    cursor: pointer !important;
+    width: 32px !important;
+    height: 32px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 50% !important;
+    line-height: 1;
+}
+
+.close-btn:hover {
+    background: #e2e8f0 !important;
+    color: #0f172a !important;
+}
+
+.voucher-list-scroll {
+    flex: 1 !important;
+    overflow-y: auto !important;
+    padding: 16px 20px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+}
+
+/* FIX THẺ VOUCHER NẰM NGANG CHUẨN ĐẸP */
+.voucher-item-card {
+    display: flex !important;
+    flex-direction: row !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 10px !important;
+    overflow: hidden !important;
+    background: #ffffff !important;
+    cursor: pointer !important;
+    transition: all 0.2s ease !important;
+}
+
+.voucher-item-card:hover {
+    border-color: #3b82f6 !important;
+    box-shadow: 0 4px 12px rgba(59, 130, 246, 0.1) !important;
+}
+
+.voucher-left-badge {
+    width: 42px !important;
+    min-width: 42px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    color: #ffffff !important;
+    font-size: 10px !important;
+    font-weight: 700 !important;
+    letter-spacing: 1px !important;
+    writing-mode: vertical-rl !important;
+    transform: rotate(180deg) !important;
+    padding: 8px 0 !important;
+    text-align: center !important;
+}
+
+.voucher-body {
+    flex: 1 !important;
+    padding: 12px 14px !important;
+}
+
+.voucher-code-pill {
+    background: #eff6ff !important;
+    color: #1d4ed8 !important;
+    font-weight: bold !important;
+    font-size: 11px !important;
+    padding: 3px 8px !important;
+    border-radius: 4px !important;
+    border: 1px dashed #93c5fd !important;
+}
+
+.voucher-usage-box {
+    background: #f8fafc !important;
+    padding: 6px 10px !important;
+    border-radius: 6px !important;
+    margin-top: 6px !important;
+}
+
+.voucher-usage-track {
+    height: 6px !important;
+    background: #e2e8f0 !important;
+    border-radius: 4px !important;
+    overflow: hidden !important;
+}
+
+.voucher-usage-fill {
+    height: 100% !important;
+    border-radius: 4px !important;
+}
+
+/* Modal chi tiết */
+.detail-overlay {
+    z-index: 10000 !important;
+}
+
+.detail-content {
+    max-width: 420px !important;
+}
+
+.voucher-detail-body {
+    padding: 20px !important;
+}
+
+.voucher-code-highlight {
+    display: inline-block !important;
+    background: #fef3c7 !important;
+    color: #92400e !important;
+    font-size: 18px !important;
+    font-weight: bold !important;
+    letter-spacing: 1px !important;
+    padding: 6px 16px !important;
+    border-radius: 8px !important;
+    border: 2px dashed #f59e0b !important;
+}
+
+.detail-row {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    font-size: 13px !important;
+    padding: 10px 0 !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+    color: #475569 !important;
+}
+
+.copy-voucher-btn {
+    width: 100% !important;
+    margin-top: 18px !important;
+    padding: 12px !important;
+    background: #2563eb !important;
+    color: #fff !important;
+    border: none !important;
+    border-radius: 8px !important;
+    font-size: 14px !important;
+    font-weight: 600 !important;
+    cursor: pointer !important;
+    transition: background 0.15s ease !important;
+}
+
+.copy-voucher-btn:hover {
+    background: #1d4ed8 !important;
+}

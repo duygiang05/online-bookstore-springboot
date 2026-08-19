@@ -17,11 +17,24 @@ function CheckoutPage() {
     const [selectedAddressId, setSelectedAddressId] = useState(null);
     const [error, setError] = useState("");
 
-    // State quản lý Sổ địa chỉ
+    // State quản lý Voucher
+    const [availableVouchers, setAvailableVouchers] = useState([]);
+    const [isVoucherModalOpen, setIsVoucherModalOpen] = useState(false);
+    const [activeVoucherTab, setActiveVoucherTab] = useState("SHIPPING"); // "SHIPPING" hoặc "ORDER"
+    const [manualCodeInput, setManualCodeInput] = useState("");
+
+    const [selectedShippingVoucher, setSelectedShippingVoucher] = useState(null); // Mã ship
+    const [selectedOrderVoucher, setSelectedOrderVoucher] = useState(null);       // Mã giảm sách
+
+    const [shippingDiscount, setShippingDiscount] = useState(0);
+    const [orderDiscount, setOrderDiscount] = useState(0);
+    const [voucherLoading, setVoucherLoading] = useState(false);
+    const [voucherError, setVoucherError] = useState("");
+    const [shippingFee] = useState(30000); // Phí ship mặc định 30.000 VNĐ
+
+    // Sổ địa chỉ & Modal thêm địa chỉ
     const [userAddresses, setUserAddresses] = useState([]);
     const [isChangeAddressModalOpen, setIsChangeAddressModalOpen] = useState(false);
-
-    // State quản lý Modal Thêm Địa Chỉ Mới 2 Cấp ngay tại Checkout
     const [isAddAddressModalOpen, setIsAddAddressModalOpen] = useState(false);
     const [provinces, setProvinces] = useState([]);
     const [wards, setWards] = useState([]);
@@ -43,33 +56,37 @@ function CheckoutPage() {
     const navigate = useNavigate();
     const rawCartItems = location.state?.cartitems || [];
 
-    // Tính tổng tiền đơn hàng
-    const totalAmount = rawCartItems.reduce((sum, item) => sum + ((item.price ?? 0) * item.quantity), 0);
+    const totalAmount = rawCartItems.reduce((sum, item) => sum + ((item.price ?? item.currentPrice ?? 0) * item.quantity), 0);
+    const finalPayment = Math.max(0, totalAmount - orderDiscount) + Math.max(0, shippingFee - shippingDiscount);
 
-    // TẢI SỔ ĐỊA CHỈ & THÔNG TIN USER
+    // TẢI DỮ LIỆU BAN ĐẦU
     const fetchCheckoutData = async () => {
         try {
-            // 1. Tải sổ địa chỉ đã lưu
+            // 1. Tải sổ địa chỉ
             const addrRes = await apiRequest("/user/addresses");
-            const addrData = addrRes?.result ?? addrRes;
+            const addrData = addrRes?.data ?? addrRes?.result ?? addrRes;
             const addressList = Array.isArray(addrData) ? addrData : [];
             setUserAddresses(addressList);
 
             if (addressList.length > 0) {
-                // Ưu tiên chọn địa chỉ Mặc định (isDefault = true), nếu không chọn cái đầu tiên
                 const defaultAddr = addressList.find(a => a.isDefault) || addressList[0];
                 applyAddressToForm(defaultAddr);
             } else {
-                // Nếu chưa lưu địa chỉ nào -> Lấy thông tinProfile tạm điền tên + sĐT
                 const profileRes = await apiRequest("/myprofile");
-                const userData = profileRes?.result ?? profileRes;
+                const userData = profileRes?.data ?? profileRes?.result ?? profileRes;
                 if (userData) {
                     setReceiverName(userData.fullName || userData.username || "");
                     setReceiverPhone(userData.phone || "");
                 }
             }
+
+            // 2. Tải danh sách Voucher từ backend (chuẩn hóa bóc tách response)
+            const voucherRes = await apiRequest("/vouchers");
+            const vData = voucherRes?.data ?? voucherRes?.result ?? voucherRes;
+            setAvailableVouchers(Array.isArray(vData) ? vData : []);
+
         } catch (err) {
-            console.warn("Không lấy được thông tin sổ địa chỉ:", err);
+            console.warn("Lỗi tải dữ liệu ban đầu:", err);
         }
     };
 
@@ -81,22 +98,18 @@ function CheckoutPage() {
         fetchCheckoutData();
     }, [rawCartItems, order, navigate]);
 
-    // Gán thông tin địa chỉ chọn vào Form Thanh Toán
     const applyAddressToForm = (addr) => {
         setSelectedAddressId(addr.id);
         setReceiverName(addr.receiverName || "");
         setReceiverPhone(addr.phone || "");
-
-        // Ghép chuỗi địa chỉ đầy đủ 2 cấp
         const fullAddr = [addr.streetAddress, addr.ward, addr.city].filter(Boolean).join(", ");
         setShippingAddress(fullAddr);
     };
 
-    // Tải Tỉnh/Thành khi mở Modal Thêm mới
     const fetchProvinces = async () => {
         try {
             const res = await apiRequest("/locations/provinces");
-            const data = res?.result ?? res;
+            const data = res?.data ?? res?.result ?? res;
             setProvinces(Array.isArray(data) ? data : []);
         } catch (err) {
             console.error("Fetch provinces error", err);
@@ -120,7 +133,6 @@ function CheckoutPage() {
         setIsAddAddressModalOpen(true);
     };
 
-    // CHỌN TỈNH -> LẤY PHƯỜNG/XÃ (2 CẤP)
     const handleProvinceChange = async (e) => {
         const pCode = e.target.value;
         const pName = e.target.options[e.target.selectedIndex].text;
@@ -139,7 +151,7 @@ function CheckoutPage() {
         try {
             setLoadingWards(true);
             const res = await apiRequest(`/locations/provinces/${pCode}/wards`);
-            const data = res?.result ?? res;
+            const data = res?.data ?? res?.result ?? res;
             setWards(Array.isArray(data) ? data : []);
         } catch (err) {
             console.error("Fetch wards error", err);
@@ -148,7 +160,6 @@ function CheckoutPage() {
         }
     };
 
-    // Lưu địa chỉ mới tạo từ Modal
     const handleSaveNewAddress = async (e) => {
         e.preventDefault();
         if (!newAddressForm.city || !newAddressForm.ward) {
@@ -162,10 +173,10 @@ function CheckoutPage() {
                 method: "POST",
                 body: JSON.stringify(newAddressForm)
             });
-            const createdAddr = res?.result ?? res;
+            const createdAddr = res?.data ?? res?.result ?? res;
 
             setIsAddAddressModalOpen(false);
-            await fetchCheckoutData(); // Tải lại danh sách
+            await fetchCheckoutData();
             if (createdAddr?.id) {
                 applyAddressToForm(createdAddr);
             }
@@ -176,7 +187,77 @@ function CheckoutPage() {
         }
     };
 
-    // Đặt hàng
+    // ================= XỬ LÝ PREVIEW VOUCHER =================
+    const callPreviewVouchers = async (shippingCode, orderCode) => {
+        const codes = [shippingCode, orderCode].filter(Boolean);
+
+        if (codes.length === 0) {
+            setSelectedShippingVoucher(null);
+            setSelectedOrderVoucher(null);
+            setShippingDiscount(0);
+            setOrderDiscount(0);
+            return;
+        }
+
+        setVoucherLoading(true);
+        setVoucherError("");
+
+        try {
+            const res = await apiRequest("/vouchers/checkout-preview", {
+                method: "POST",
+                body: JSON.stringify({
+                    orderAmount: totalAmount,
+                    shippingFee: shippingFee,
+                    voucherCodes: codes
+                })
+            });
+
+            const previewData = res?.data ?? res?.result ?? res;
+            setOrderDiscount(previewData.orderDiscount ?? 0);
+            setShippingDiscount(previewData.shippingDiscount ?? 0);
+
+            const applied = previewData.appliedVouchers ?? [];
+            const shipV = applied.find(v => v.category === "SHIPPING_DISCOUNT");
+            const ordV = applied.find(v => v.category === "ORDER_DISCOUNT");
+
+            setSelectedShippingVoucher(shipV ? { code: shipV.code, discountAmount: shipV.discountAmount, title: shipV.title } : null);
+            setSelectedOrderVoucher(ordV ? { code: ordV.code, discountAmount: ordV.discountAmount, title: ordV.title } : null);
+
+        } catch (err) {
+            setVoucherError(err.message || "Không thể áp dụng mã này.");
+        } finally {
+            setVoucherLoading(false);
+        }
+    };
+
+    const handleSelectVoucher = (v) => {
+        // Hỗ trợ cả 2 tên trường category hoặc voucherCategory từ backend
+        const cat = v.category || v.voucherCategory;
+
+        if (cat === "SHIPPING_DISCOUNT") {
+            const isCurrent = selectedShippingVoucher?.code === v.code;
+            const newShipCode = isCurrent ? null : v.code;
+            callPreviewVouchers(newShipCode, selectedOrderVoucher?.code);
+        } else {
+            const isCurrent = selectedOrderVoucher?.code === v.code;
+            const newOrderCode = isCurrent ? null : v.code;
+            callPreviewVouchers(selectedShippingVoucher?.code, newOrderCode);
+        }
+    };
+
+    const handleApplyManualCode = async () => {
+        const code = manualCodeInput.trim().toUpperCase();
+        if (!code) return;
+
+        if (activeVoucherTab === "SHIPPING") {
+            await callPreviewVouchers(code, selectedOrderVoucher?.code);
+        } else {
+            await callPreviewVouchers(selectedShippingVoucher?.code, code);
+        }
+        setManualCodeInput("");
+    };
+
+    // ================= ĐẶT HÀNG =================
     const handlePlaceOrder = async (e) => {
         e.preventDefault();
         if (rawCartItems.length === 0) return;
@@ -194,11 +275,15 @@ function CheckoutPage() {
                 quantity: Number(item.quantity)
             }));
 
+            const voucherCodes = [selectedShippingVoucher?.code, selectedOrderVoucher?.code].filter(Boolean);
+
             const payload = {
                 items: formattedItems,
                 receiverName: receiverName.trim(),
                 receiverPhone: receiverPhone.trim(),
-                shippingAddress: shippingAddress.trim()
+                shippingAddress: shippingAddress.trim(),
+                shippingFee: shippingFee,
+                voucherCodes: voucherCodes
             };
 
             const res = await apiRequest(`/orders`, {
@@ -206,7 +291,7 @@ function CheckoutPage() {
                 body: JSON.stringify(payload)
             });
 
-            const data = res?.result ?? res;
+            const data = res?.data ?? res?.result ?? res;
             setOrder(data);
         } catch (err) {
             console.error("Checkout failed", err);
@@ -222,6 +307,13 @@ function CheckoutPage() {
         return `${BACKEND_BASE_URL}/${path.replace(/^\//, "")}`;
     };
 
+    // Lọc danh sách an toàn với cả 2 tên trường category / voucherCategory
+    const shippingVouchers = availableVouchers.filter(v => (v.category || v.voucherCategory) === "SHIPPING_DISCOUNT");
+    const orderVouchers = availableVouchers.filter(v => (v.category || v.voucherCategory) === "ORDER_DISCOUNT");
+
+    // Đếm tổng số voucher đang chọn
+    const appliedCount = (selectedShippingVoucher ? 1 : 0) + (selectedOrderVoucher ? 1 : 0);
+
     return (
         <div className="page-container" style={{ maxWidth: 1080, margin: "0 auto" }}>
             <h1 className="page-title" style={{ marginBottom: 24 }}>Thanh toán đơn hàng</h1>
@@ -230,48 +322,31 @@ function CheckoutPage() {
                 /* GIAO DIỆN ĐẶT HÀNG THÀNH CÔNG */
                 <div className="success-message" style={{ textAlign: "center", maxWidth: 540, margin: "0 auto" }}>
                     <div style={{ fontSize: 48, marginBottom: 12 }}>🎉</div>
-                    <h2 style={{ marginBottom: 20, fontSize: "1.5rem", fontWeight: 600 }}>
-                        Đặt hàng thành công!
-                    </h2>
+                    <h2 style={{ marginBottom: 20, fontSize: "1.5rem", fontWeight: 600 }}>Đặt hàng thành công!</h2>
 
                     <div className="info-card" style={{ textAlign: "left", marginBottom: 24 }}>
                         <InfoRow label="Mã đơn hàng" value={`#${order.id}`} />
                         <InfoRow label="Người nhận" value={order.receiverName} />
                         <InfoRow label="Số điện thoại" value={order.receiverPhone} />
                         <InfoRow label="Địa chỉ nhận" value={order.shippingAddress} />
-                        <InfoRow label="Tổng tiền" value={formatCurrency(order.totalAmount)} />
+                        <InfoRow label="Tổng thanh toán" value={formatCurrency(order.totalAmount)} />
                     </div>
 
                     <div style={{ display: "flex", gap: 12, justifyContent: "center" }}>
-                        <Link to="/myorders">
-                            <button type="button" className="btn btn-primary">
-                                Xem lịch sử đơn hàng
-                            </button>
-                        </Link>
-                        <Link to="/">
-                            <button type="button" className="btn btn-outline">
-                                Tiếp tục mua sắm
-                            </button>
-                        </Link>
+                        <Link to="/myorders"><button type="button" className="btn btn-primary">Xem đơn hàng</button></Link>
+                        <Link to="/"><button type="button" className="btn btn-outline">Tiếp tục mua sắm</button></Link>
                     </div>
                 </div>
             ) : (
-                /* BỐ CỤC 2 CỘT */
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 420px", gap: 28, alignItems: "start" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 440px", gap: 28, alignItems: "start" }}>
 
-                    {/* CỘT 1: FORM NHẬP THÔNG TIN GIAO HÀNG */}
+                    {/* CỘT 1: FORM NHẬN HÀNG */}
                     <div className="card" style={{ padding: 28 }}>
                         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
                             <h2 className="section-title" style={{ margin: 0, fontSize: "1.1rem" }}>📍 Địa chỉ nhận hàng</h2>
-
                             {userAddresses.length > 0 && (
-                                <button
-                                    type="button"
-                                    className="btn btn-outline btn-sm"
-                                    onClick={() => setIsChangeAddressModalOpen(true)}
-                                    style={{ fontSize: "0.85rem" }}
-                                >
-                                    Thay đổi địa chỉ
+                                <button type="button" className="btn btn-outline btn-sm" onClick={() => setIsChangeAddressModalOpen(true)}>
+                                    Thay đổi
                                 </button>
                             )}
                         </div>
@@ -284,7 +359,6 @@ function CheckoutPage() {
                                 <input
                                     type="text"
                                     className="form-input"
-                                    placeholder="Nhập tên người nhận..."
                                     value={receiverName}
                                     onChange={(e) => setReceiverName(e.target.value)}
                                     required
@@ -292,11 +366,10 @@ function CheckoutPage() {
                             </div>
 
                             <div className="form-group" style={{ marginBottom: 16 }}>
-                                <label className="form-label">Số điện thoại người nhận *</label>
+                                <label className="form-label">Số điện thoại *</label>
                                 <input
                                     type="text"
                                     className="form-input"
-                                    placeholder="Nhập số điện thoại..."
                                     value={receiverPhone}
                                     onChange={(e) => setReceiverPhone(e.target.value)}
                                     required
@@ -311,17 +384,15 @@ function CheckoutPage() {
                                         style={{ border: "none", background: "none", color: "#2563eb", cursor: "pointer", fontSize: "0.825rem", padding: 0 }}
                                         onClick={handleOpenAddAddressModal}
                                     >
-                                        + Tạo địa chỉ 2 cấp mới
+                                        + Thêm địa chỉ mới
                                     </button>
                                 </div>
                                 <textarea
                                     rows="3"
                                     className="form-input"
-                                    placeholder="Số nhà, tên đường, phường/xã, tỉnh/thành..."
                                     value={shippingAddress}
                                     onChange={(e) => setShippingAddress(e.target.value)}
                                     required
-                                    style={{ resize: "vertical", minHeight: 80 }}
                                 />
                             </div>
 
@@ -329,115 +400,260 @@ function CheckoutPage() {
                                 type="submit"
                                 className="btn btn-primary"
                                 disabled={loading}
-                                style={{
-                                    width: "100%",
-                                    padding: "12px 0",
-                                    fontSize: "1rem",
-                                    opacity: loading ? 0.7 : 1,
-                                    cursor: loading ? "not-allowed" : "pointer"
-                                }}
+                                style={{ width: "100%", padding: "12px 0", fontSize: "1rem" }}
                             >
                                 {loading ? "Đang xử lý..." : "Xác nhận đặt hàng"}
                             </button>
                         </form>
                     </div>
 
-                    {/* CỘT 2: TÓM TẮT ĐƠN HÀNG */}
+                    {/* CỘT 2: TÓM TẮT ĐƠN HÀNG VÀ CHỈ 1 Ô CHỌN VOUCHER */}
                     <div className="card" style={{ padding: 28 }}>
                         <h2 className="section-title" style={{ marginBottom: 18, fontSize: "1.15rem" }}>
-                            Đơn hàng của bạn ({rawCartItems.length} sản phẩm)
+                            Đơn hàng ({rawCartItems.length} sản phẩm)
                         </h2>
 
-                        <div style={{ display: "flex", flexDirection: "column", gap: 16, maxHeight: 320, overflowY: "auto", marginBottom: 20, paddingRight: 6 }}>
-                            {rawCartItems.map((item, idx) => {
-                                const actualPrice = item.price ?? item.currentPrice ?? 0;
-                                const originalPrice = item.originalPrice ?? actualPrice;
-                                const hasDiscount = originalPrice > actualPrice && actualPrice > 0;
-
-                                return (
-                                    <div key={idx} style={{ display: "flex", gap: 14, alignItems: "center" }}>
-                                        {item.imageUrl && (
-                                            <img
-                                                src={getFullImageUrl(item.imageUrl)}
-                                                alt={item.bookTitle}
-                                                style={{ width: 54, height: 72, objectFit: "cover", borderRadius: 4, border: "1px solid rgba(0,0,0,0.1)", flexShrink: 0 }}
-                                            />
-                                        )}
-                                        <div style={{ flex: 1, minWidth: 0 }}>
-                                            <div className="book-card-title" style={{ fontSize: "0.9rem", fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
-                                                {item.bookTitle || item.title || "Tên sách"}
-                                            </div>
-                                            <div style={{ fontSize: "0.825rem", opacity: 0.7, marginTop: 2 }}>
-                                                Số lượng: <strong>{item.quantity}</strong>
-                                            </div>
-
-                                            <div style={{ marginTop: 4 }}>
-                                                {hasDiscount ? (
-                                                    <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
-                                                        <span style={{ fontSize: "0.875rem", fontWeight: 700, color: "#c92127" }}>
-                                                            {formatCurrency(actualPrice)}
-                                                        </span>
-                                                        <span style={{ fontSize: "0.78rem", color: "#9ca3af", textDecoration: "line-through" }}>
-                                                            {formatCurrency(originalPrice)}
-                                                        </span>
-                                                    </div>
-                                                ) : (
-                                                    <div style={{ fontSize: "0.875rem", fontWeight: 600 }}>
-                                                        {formatCurrency(actualPrice)}
-                                                    </div>
-                                                )}
-                                            </div>
+                        {/* DANH SÁCH SÁCH */}
+                        <div style={{ display: "flex", flexDirection: "column", gap: 14, maxHeight: 220, overflowY: "auto", marginBottom: 18 }}>
+                            {rawCartItems.map((item, idx) => (
+                                <div key={idx} style={{ display: "flex", gap: 12, alignItems: "center" }}>
+                                    {item.imageUrl && (
+                                        <img
+                                            src={getFullImageUrl(item.imageUrl)}
+                                            alt={item.bookTitle}
+                                            style={{ width: 44, height: 60, objectFit: "cover", borderRadius: 4 }}
+                                        />
+                                    )}
+                                    <div style={{ flex: 1, minWidth: 0 }}>
+                                        <div style={{ fontSize: "0.875rem", fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                                            {item.bookTitle || item.title}
+                                        </div>
+                                        <div style={{ fontSize: "0.8rem", color: "#64748b" }}>Số lượng: {item.quantity}</div>
+                                        <div style={{ fontSize: "0.85rem", fontWeight: 600, color: "#c92127" }}>
+                                            {formatCurrency(item.price ?? item.currentPrice ?? 0)}
                                         </div>
                                     </div>
-                                );
-                            })}
+                                </div>
+                            ))}
                         </div>
 
-                        <div style={{ borderTop: "1px solid rgba(0,0,0,0.1)", paddingTop: 16 }}>
-                            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10, fontSize: "0.9rem" }}>
-                                <span style={{ opacity: 0.8 }}>Tạm tính:</span>
-                                <span>{formatCurrency(totalAmount)}</span>
-                            </div>
-                            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 14, fontSize: "0.9rem" }}>
-                                <span style={{ opacity: 0.8 }}>Phí vận chuyển:</span>
-                                <span style={{ fontWeight: 600, color: "#16a34a" }}>Miễn phí</span>
-                            </div>
-
+                        {/* ================= DUY NHẤT 1 Ô CHỌN VOUCHER TỔNG ================= */}
+                        <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: 16, marginBottom: 16 }}>
                             <div
+                                onClick={() => {
+                                    setVoucherError("");
+                                    setIsVoucherModalOpen(true);
+                                }}
                                 style={{
                                     display: "flex",
-                                    justify: "space-between",
+                                    justifyContent: "space-between",
                                     alignItems: "center",
-                                    borderTop: "1px dashed rgba(0,0,0,0.1)",
-                                    paddingTop: 14,
-                                    marginTop: 4,
-                                    width: "100%"
+                                    cursor: "pointer",
+                                    padding: "10px 14px",
+                                    borderRadius: 8,
+                                    border: appliedCount > 0 ? "1px solid #bfdbfe" : "1px dashed #cbd5e1",
+                                    background: appliedCount > 0 ? "#eff6ff" : "#f8fafc"
                                 }}
                             >
-                                <span className="section-title" style={{ fontSize: "1.05rem", margin: 0, flexShrink: 0 }}>
-                                    Tổng thanh toán:
+                                <span style={{ fontSize: "0.9rem", fontWeight: 600, display: "flex", alignItems: "center", gap: 8 }}>
+                                    🎟️ BookStore Voucher
                                 </span>
+                                <span style={{ fontSize: "0.85rem", color: "#2563eb", fontWeight: 600 }}>
+                                    {appliedCount > 0 ? `Đã chọn ${appliedCount} mã >` : "Chọn hoặc nhập mã >"}
+                                </span>
+                            </div>
 
-                                <span
-                                    style={{
-                                        fontSize: "0.95rem",
-                                        fontWeight: 500,
-                                        fontFamily: "inherit",
-                                        color: "inherit",
-                                        textAlign: "right",
-                                        marginLeft: "auto"
-                                    }}
-                                >
-                                    {formatCurrency(totalAmount)}
+                            {/* Tags hiển thị mã đã chọn */}
+                            {appliedCount > 0 && (
+                                <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 10 }}>
+                                    {selectedShippingVoucher && (
+                                        <span style={{ background: "#dbeafe", color: "#1e40af", padding: "3px 8px", borderRadius: 6, fontSize: "0.75rem", display: "inline-flex", alignItems: "center", gap: 4 }}>
+                                            🚚 {selectedShippingVoucher.code} (-{formatCurrency(selectedShippingVoucher.discountAmount)})
+                                            <b style={{ cursor: "pointer", marginLeft: 2 }} onClick={() => callPreviewVouchers(null, selectedOrderVoucher?.code)}>✕</b>
+                                        </span>
+                                    )}
+                                    {selectedOrderVoucher && (
+                                        <span style={{ background: "#fef3c7", color: "#92400e", padding: "3px 8px", borderRadius: 6, fontSize: "0.75rem", display: "inline-flex", alignItems: "center", gap: 4 }}>
+                                            🏷️ {selectedOrderVoucher.code} (-{formatCurrency(selectedOrderVoucher.discountAmount)})
+                                            <b style={{ cursor: "pointer", marginLeft: 2 }} onClick={() => callPreviewVouchers(selectedShippingVoucher?.code, null)}>✕</b>
+                                        </span>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+
+                        {/* BẢNG KÊ TIỀN RÕ RÀNG */}
+                        <div style={{ borderTop: "1px solid #e2e8f0", paddingTop: 14 }}>
+                            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8, fontSize: "0.875rem" }}>
+                                <span style={{ color: "#64748b" }}>Tiền sách (tạm tính):</span>
+                                <span>{formatCurrency(totalAmount)}</span>
+                            </div>
+
+                            {orderDiscount > 0 && (
+                                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8, fontSize: "0.875rem", color: "#16a34a" }}>
+                                    <span>Giảm giá tiền sách:</span>
+                                    <span>-{formatCurrency(orderDiscount)}</span>
+                                </div>
+                            )}
+
+                            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8, fontSize: "0.875rem" }}>
+                                <span style={{ color: "#64748b" }}>Phí vận chuyển:</span>
+                                <span>{formatCurrency(shippingFee)}</span>
+                            </div>
+
+                            {shippingDiscount > 0 && (
+                                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8, fontSize: "0.875rem", color: "#16a34a" }}>
+                                    <span>Giảm phí vận chuyển:</span>
+                                    <span>-{formatCurrency(shippingDiscount)}</span>
+                                </div>
+                            )}
+
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderTop: "1px dashed #cbd5e1", paddingTop: 12, marginTop: 6 }}>
+                                <span style={{ fontSize: "1rem", fontWeight: 600 }}>Tổng thanh toán:</span>
+                                <span style={{ fontSize: "1.2rem", fontWeight: 700, color: "#c92127" }}>
+                                    {formatCurrency(finalPayment)}
                                 </span>
                             </div>
                         </div>
                     </div>
-
                 </div>
             )}
 
-            {/* MODAL 1: CHỌN NHANH ĐỊA CHỈ ĐÃ LƯU */}
+            {/* ================= MODAL CHỌN VOUCHER (CHIA 2 TABS) ================= */}
+            {isVoucherModalOpen && (
+                <div className="modal-overlay" onClick={() => setIsVoucherModalOpen(false)}>
+                    <div className="modal-box" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 520, borderRadius: 12 }}>
+
+                        {/* HEADER & 2 TABS */}
+                        <div style={{ borderBottom: "1px solid #e2e8f0" }}>
+                            <div style={{ padding: "16px 20px 10px 20px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                                <h3 style={{ margin: 0, fontSize: "1.1rem" }}>Chọn Voucher Giảm Giá</h3>
+                                <button type="button" onClick={() => setIsVoucherModalOpen(false)} style={{ border: "none", background: "none", fontSize: "1.2rem", cursor: "pointer" }}>✕</button>
+                            </div>
+
+                            <div style={{ display: "flex" }}>
+                                <button
+                                    type="button"
+                                    onClick={() => { setActiveVoucherTab("SHIPPING"); setVoucherError(""); }}
+                                    style={{
+                                        flex: 1,
+                                        padding: "12px 0",
+                                        border: "none",
+                                        background: "none",
+                                        fontWeight: activeVoucherTab === "SHIPPING" ? 700 : 500,
+                                        color: activeVoucherTab === "SHIPPING" ? "#2563eb" : "#64748b",
+                                        borderBottom: activeVoucherTab === "SHIPPING" ? "2px solid #2563eb" : "2px solid transparent",
+                                        cursor: "pointer"
+                                    }}
+                                >
+                                    🚚 Miễn Phí Vận Chuyển ({shippingVouchers.length})
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => { setActiveVoucherTab("ORDER"); setVoucherError(""); }}
+                                    style={{
+                                        flex: 1,
+                                        padding: "12px 0",
+                                        border: "none",
+                                        background: "none",
+                                        fontWeight: activeVoucherTab === "ORDER" ? 700 : 500,
+                                        color: activeVoucherTab === "ORDER" ? "#2563eb" : "#64748b",
+                                        borderBottom: activeVoucherTab === "ORDER" ? "2px solid #2563eb" : "2px solid transparent",
+                                        cursor: "pointer"
+                                    }}
+                                >
+                                    🏷️ Giảm Tiền Sách ({orderVouchers.length})
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* Ô NHẬP MÃ THỦ CÔNG */}
+                        <div style={{ padding: "12px 20px", background: "#f8fafc", borderBottom: "1px solid #e2e8f0" }}>
+                            <div style={{ display: "flex", gap: 8 }}>
+                                <input
+                                    type="text"
+                                    className="form-input"
+                                    placeholder={`Nhập mã ${activeVoucherTab === "SHIPPING" ? "Freeship" : "giảm tiền sách"}...`}
+                                    value={manualCodeInput}
+                                    onChange={(e) => setManualCodeInput(e.target.value.toUpperCase())}
+                                    style={{ textTransform: "uppercase", fontSize: "0.85rem" }}
+                                />
+                                <button
+                                    type="button"
+                                    className="btn btn-outline"
+                                    onClick={handleApplyManualCode}
+                                    disabled={voucherLoading || !manualCodeInput.trim()}
+                                    style={{ whiteSpace: "nowrap" }}
+                                >
+                                    {voucherLoading ? "..." : "Áp dụng"}
+                                </button>
+                            </div>
+                            {voucherError && <div style={{ color: "#dc2626", fontSize: "0.8rem", marginTop: 4 }}>{voucherError}</div>}
+                        </div>
+
+                        {/* DANH SÁCH THEO TAB */}
+                        <div style={{ maxHeight: 340, overflowY: "auto", padding: "16px 20px", display: "flex", flexDirection: "column", gap: 10 }}>
+                            {(activeVoucherTab === "SHIPPING" ? shippingVouchers : orderVouchers).length === 0 ? (
+                                <div style={{ textAlign: "center", color: "#94a3b8", padding: "24px 0" }}>
+                                    Không có mã {activeVoucherTab === "SHIPPING" ? "vận chuyển" : "giảm giá sách"} nào khả dụng.
+                                </div>
+                            ) : (
+                                (activeVoucherTab === "SHIPPING" ? shippingVouchers : orderVouchers).map((v) => {
+                                    const isSelected = activeVoucherTab === "SHIPPING"
+                                        ? selectedShippingVoucher?.code === v.code
+                                        : selectedOrderVoucher?.code === v.code;
+
+                                    const isEligible = !v.minOrderAmount || totalAmount >= v.minOrderAmount;
+
+                                    return (
+                                        <div
+                                            key={v.id}
+                                            style={{
+                                                border: isSelected ? "2px solid #2563eb" : "1px solid #e2e8f0",
+                                                borderRadius: 8,
+                                                padding: 12,
+                                                display: "flex",
+                                                justifyContent: "space-between",
+                                                alignItems: "center",
+                                                background: isSelected ? "#eff6ff" : (isEligible ? "#fff" : "#f8fafc"),
+                                                opacity: isEligible ? 1 : 0.6
+                                            }}
+                                        >
+                                            <div style={{ flex: 1, paddingRight: 10 }}>
+                                                <div style={{ fontWeight: 700, color: "#1e293b", fontSize: "0.95rem" }}>{v.code}</div>
+                                                <div style={{ fontSize: "0.825rem", color: "#334155", marginTop: 2 }}>{v.title}</div>
+                                                {v.minOrderAmount > 0 && (
+                                                    <div style={{ fontSize: "0.75rem", color: "#64748b", marginTop: 2 }}>
+                                                        Đơn tối thiểu: {formatCurrency(v.minOrderAmount)}
+                                                    </div>
+                                                )}
+                                            </div>
+
+                                            <button
+                                                type="button"
+                                                className={`btn btn-sm ${isSelected ? "btn-primary" : "btn-outline"}`}
+                                                onClick={() => handleSelectVoucher(v)}
+                                                disabled={!isEligible || voucherLoading}
+                                                style={{ fontSize: "0.8rem", whiteSpace: "nowrap" }}
+                                            >
+                                                {isSelected ? "Đang chọn" : (isEligible ? "Áp dụng" : "Chưa đủ ĐK")}
+                                            </button>
+                                        </div>
+                                    );
+                                })
+                            )}
+                        </div>
+
+                        <div className="modal-footer" style={{ padding: "12px 20px", display: "flex", justifyContent: "flex-end", borderTop: "1px solid #e2e8f0" }}>
+                            <button type="button" className="btn btn-primary btn-sm" onClick={() => setIsVoucherModalOpen(false)}>
+                                Xong
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* MODAL 1: CHỌN ĐỊA CHỈ ĐÃ LƯU */}
             {isChangeAddressModalOpen && (
                 <div className="modal-overlay" onClick={() => setIsChangeAddressModalOpen(false)}>
                     <div className="modal-box" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 540 }}>
@@ -493,7 +709,7 @@ function CheckoutPage() {
                 </div>
             )}
 
-            {/* MODAL 2: THÊM ĐỊA CHỈ MỚI 2 CẤP TRỰC TIẾP */}
+            {/* MODAL 2: THÊM ĐỊA CHỈ MỚI */}
             {isAddAddressModalOpen && (
                 <div className="modal-overlay" onClick={() => setIsAddAddressModalOpen(false)}>
                     <div className="modal-box" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 520 }}>
@@ -526,7 +742,6 @@ function CheckoutPage() {
                                     </div>
                                 </div>
 
-                                {/* CHỌN ĐỊA CHỈ 2 CẤP */}
                                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
                                     <div>
                                         <label className="form-label">Tỉnh / Thành phố *</label>
