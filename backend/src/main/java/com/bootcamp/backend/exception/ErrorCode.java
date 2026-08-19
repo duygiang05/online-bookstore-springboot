@@ -70,7 +70,10 @@ public enum ErrorCode {
 
     // ================= Order =================
     INVALID_ORDER_STATUS(9002, HttpStatus.BAD_REQUEST, "Invalid order status"),
-    ORDER_NOT_FOUND(9001, HttpStatus.NOT_FOUND, "Order not found");
+    ORDER_NOT_FOUND(9001, HttpStatus.NOT_FOUND, "Order not found"),
+
+    // ================= Notification =================
+    NOTIFICATION_NOT_FOUND(13001, HttpStatus.NOT_FOUND, "Notification not found");
 
     private final int code;
     private final HttpStatus status;

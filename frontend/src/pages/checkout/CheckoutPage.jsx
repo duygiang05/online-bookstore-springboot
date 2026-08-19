@@ -293,6 +293,9 @@ function CheckoutPage() {
 
             const data = res?.data ?? res?.result ?? res;
             setOrder(data);
+
+            window.dispatchEvent(new Event("notification-updated"));
+            
         } catch (err) {
             console.error("Checkout failed", err);
             setError(err.message || "Đặt hàng thất bại.");

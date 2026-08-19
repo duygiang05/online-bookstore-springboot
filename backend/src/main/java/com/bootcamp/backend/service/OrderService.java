@@ -36,6 +36,7 @@ public class OrderService {
     private final VoucherUsageRepository voucherUsageRepository;
     private final OrderMapper orderMapper;
     private final OrderItemMapper orderItemMapper;
+    private final NotificationService notificationService;
 
     //================ PRIVATE HELPER METHODS ===================
 
@@ -109,6 +110,40 @@ public class OrderService {
 
         order.setStatus(status);
         orderRepository.save(order);
+
+        String title;
+        String message;
+
+        switch (status) {
+            case CONFIRMED -> {
+                title = "Đơn hàng đã được xác nhận ✅";
+                message = "Đơn hàng #" + order.getId() + " đã được xác nhận và đang được đóng gói chuẩn bị giao.";
+            }
+            case SHIPPING -> {
+                title = "Đơn hàng đang được giao 🚚";
+                message = "Đơn hàng #" + order.getId() + " đang trên đường vận chuyển tới địa chỉ nhận hàng của bạn.";
+            }
+            case COMPLETED -> {
+                title = "Giao hàng thành công 🎉";
+                message = "Đơn hàng #" + order.getId() + " đã giao thành công. Chúc bạn có những trải nghiệm đọc sách tuyệt vời!";
+            }
+            case CANCELLED -> {
+                title = "Đơn hàng đã bị hủy ❌";
+                message = "Đơn hàng #" + order.getId() + " đã được hủy. Các voucher sử dụng (nếu có) đã được hoàn lại vào tài khoản.";
+            }
+            default -> {
+                title = "Cập nhật đơn hàng #" + order.getId();
+                message = "Đơn hàng của bạn đã chuyển sang trạng thái: " + status;
+            }
+        }
+
+        notificationService.sendNotification(
+                order.getUser().getId(),
+                title,
+                message,
+                NotificationType.ORDER,
+                order.getId()
+        );
 
         return toResponse(order);
     }
@@ -258,6 +293,13 @@ public class OrderService {
             cartItemRepository.delete(cartItem);
         }
 
+        notificationService.sendNotification(
+                user.getId(),
+                "Đặt hàng thành công! 📦",
+                "Đơn hàng #" + savedOrder.getId() + " tổng thanh toán " + savedOrder.getTotalAmount() + " ₫ đã được tiếp nhận.",
+                NotificationType.ORDER,
+                savedOrder.getId()
+        );
         return toResponse(savedOrder);
     }
 }
