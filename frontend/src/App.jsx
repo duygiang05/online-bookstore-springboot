@@ -32,6 +32,7 @@ import AdminPromotionsPage from "./pages/admin/AdminPromotionsPage.jsx";
 import AddressManagement from "./pages/profile/AddressManagement.jsx";
 import LoyaltyPage from "./pages/loyalty/LoyaltyPage.jsx";
 import AdminVouchersPage from "./pages/admin/AdminVouchersPage.jsx";
+import ForgotPasswordPage from "./pages/auth/ForgotPasswordPage.jsx";
 
 function App() {
     return (
@@ -43,6 +44,7 @@ function App() {
                         <Route element={<AuthLayout />}>
                             <Route path="/login" element={<LoginPage />} />
                             <Route path="/register" element={<RegisterPage />} />
+                            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
                         </Route>
 
                         {/* User Routes (Sử dụng UserLayout cho Header/Footer chung) */}

@@ -41,13 +41,36 @@ function LoginPage() {
             <form className="auth-form" onSubmit={handleLogin}>
                 <div className="form-group">
                     <label className="form-label">Tên đăng nhập</label>
-                    <input type="text" className="form-input" placeholder="Username..." value={username} onChange={(e) => setUsername(e.target.value)} />
+                    <input
+                        type="text"
+                        className="form-input"
+                        placeholder="Username..."
+                        value={username}
+                        onChange={(e) => setUsername(e.target.value)}
+                        required
+                    />
                 </div>
                 <div className="form-group">
-                    <label className="form-label">Mật khẩu</label>
-                    <input type="password" className="form-input" placeholder="Password..." value={password} onChange={(e) => setPassword(e.target.value)} />
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                        <label className="form-label" style={{ marginBottom: 0 }}>Mật khẩu</label>
+                        {/* 🟢 Nút Quên mật khẩu */}
+                        <Link to="/forgot-password" style={{ fontSize: "0.825rem", color: "#2563eb", textDecoration: "none" }}>
+                            Quên mật khẩu?
+                        </Link>
+                    </div>
+                    <input
+                        type="password"
+                        className="form-input"
+                        placeholder="Password..."
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        style={{ marginTop: 6 }}
+                        required
+                    />
                 </div>
-                <button type="submit" className="btn btn-primary" style={{ width: "100%", marginTop: 8 }}>Đăng nhập</button>
+                <button type="submit" className="btn btn-primary" style={{ width: "100%", marginTop: 8 }}>
+                    Đăng nhập
+                </button>
             </form>
             <div className="auth-footer">
                 Chưa có tài khoản? <Link to="/register">Đăng ký ngay</Link>

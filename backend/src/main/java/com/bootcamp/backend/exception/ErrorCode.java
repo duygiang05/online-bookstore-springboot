@@ -73,7 +73,14 @@ public enum ErrorCode {
     ORDER_NOT_FOUND(9001, HttpStatus.NOT_FOUND, "Order not found"),
 
     // ================= Notification =================
-    NOTIFICATION_NOT_FOUND(13001, HttpStatus.NOT_FOUND, "Notification not found");
+    NOTIFICATION_NOT_FOUND(13001, HttpStatus.NOT_FOUND, "Notification not found"),
+
+    // ================= OTP / Forgot Password =================
+    OTP_INVALID(14001, HttpStatus.BAD_REQUEST, "Mã OTP không chính xác hoặc đã qua sử dụng"),
+    OTP_EXPIRED(14002, HttpStatus.BAD_REQUEST, "Mã OTP đã hết hạn, vui lòng yêu cầu mã mới"),
+    EMAIL_REQUIRED(14003, HttpStatus.BAD_REQUEST, "Email không được để trống"),
+    OTP_REQUIRED(14004, HttpStatus.BAD_REQUEST, "Mã OTP không được để trống"),
+    PASSWORD_TOO_SHORT(14005, HttpStatus.BAD_REQUEST, "Mật khẩu mới phải có ít nhất 6 ký tự");
 
     private final int code;
     private final HttpStatus status;
